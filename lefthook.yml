@@ -1,0 +1,32 @@
+pre-commit:
+  parallel: true
+  commands:
+    main-vault-only:
+      run: |
+        branch=$(git rev-parse --abbrev-ref HEAD)
+        if [ "$branch" != "main" ]; then exit 0; fi
+        non_vault=$(git diff --cached --name-only --diff-filter=ACMRTD | grep -v -E '^apps/web/src/content/' || true)
+        if [ -n "$non_vault" ]; then
+          printf '\n\033[31mERROR\033[0m: main では Vault (apps/web/src/content/) 以外の変更はコミット禁止です\n\n'
+          echo "ブロックされたファイル:"
+          echo "$non_vault" | sed 's/^/  - /'
+          printf '\n対応:\n  - 別ブランチを切る:  git checkout -b feat/xxx\n  - どうしてもバイパス:  git commit --no-verify\n\n'
+          exit 1
+        fi
+    biome:
+      glob: "*.{js,jsx,ts,tsx,json,astro,css}"
+      run: pnpm exec biome check --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      stage_fixed: false
+    eslint-e2e:
+      root: "tests/e2e/"
+      glob: "*.ts"
+      run: pnpm exec eslint {staged_files}
+    typecheck:
+      glob: "apps/web/**/*.{ts,tsx,astro}"
+      run: pnpm --filter @shingolab/web check
+
+pre-push:
+  scripts:
+    "block-main-force-push.sh":
+      runner: bash
+      use_stdin: true

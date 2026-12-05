@@ -1,0 +1,65 @@
+# 公開のリポジトリの CI。テスト用の記事 (tests/fixtures/content/) で検査とビルドだけを行う。
+# 本番のビルドとデプロイは、非公開の記事リポジトリ (shingolab-content) が build-deploy.yml を呼んで行う (ADR-0005)。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  DOCKER_BUILDKIT: 1
+
+jobs:
+  quality:
+    name: Quality gates (lint / typecheck / unit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # Docker のビルド(apps/web/Dockerfile の node イメージ)と同じ版に揃える。package.json の範囲指定だとランナーにある別の版になる
+          node-version-file: .node-version
+          # ランナーに入っている古い版で済ませず、出ている最新を使う(セキュリティ修正の版をすぐ拾うため)
+          check-latest: true
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # テストはテスト用の記事で行う。本物の記事は下の build ジョブだけが使う (ADR-0005)
+      - name: Use fixture content
+        run: scripts/use-fixture-content.sh
+      - name: Lint (Biome + ESLint for Playwright)
+        run: pnpm lint
+      - name: Astro typecheck
+        run: pnpm check
+      - name: Vitest (unit tests)
+        run: pnpm test
+
+  build:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Use fixture content
+        run: scripts/use-fixture-content.sh
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build with Docker
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          target: dist
+          outputs: type=local,dest=./dist
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

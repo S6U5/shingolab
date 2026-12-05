@@ -1,0 +1,125 @@
+---
+import { Image } from "astro:assets";
+import { getCollection, render } from "astro:content";
+import BlogPostCard from "../../components/BlogPostCard.astro";
+import CategoryBadge from "../../components/CategoryBadge.astro";
+import CopyCodeButton from "../../components/CopyCodeButton.astro";
+import DraftBadge from "../../components/DraftBadge.astro";
+import MermaidZoom from "../../components/MermaidZoom.astro";
+import ShareButtons from "../../components/ShareButtons.astro";
+import TableOfContents from "../../components/TableOfContents.astro";
+import Layout from "../../layouts/Layout.astro";
+import { pageTitle } from "../../lib/page-title";
+import { calculateReadingTime } from "../../lib/reading-time";
+import { getRelatedPosts } from "../../lib/related-posts";
+import { buildTfidfIndex } from "../../lib/tfidf";
+
+export async function getStaticPaths() {
+  const posts = (await getCollection("blog"))
+    .filter((post) => import.meta.env.DEV || !post.data.draft)
+    .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
+
+  const tfidfIndex = buildTfidfIndex(posts.map((post) => ({ id: post.id, text: post.body ?? "" })));
+
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      relatedPosts: getRelatedPosts({ currentPost: post, allPosts: posts, tfidfIndex }),
+    },
+  }));
+}
+
+const { post, relatedPosts } = Astro.props;
+const { Content, headings } = await render(post);
+const readingTime = post.body ? calculateReadingTime(post.body) : 1;
+---
+
+<Layout
+  title={pageTitle(post.data.title, "Blog")}
+  description={post.data.description}
+  ogImage={`/og/blog/${post.id}.png`}
+  ogType="article"
+  publishedDate={post.data.pubDate}
+  updatedDate={post.data.updatedDate}
+  noindex={post.data.noindex}
+  readingTime={readingTime}
+  breadcrumbs={[
+    { name: "ホーム", url: "/" },
+    { name: "Blog", url: "/blog/" },
+    { name: post.data.title },
+  ]}
+>
+  <div class="page-shell relative">
+  <article class="article-sheet" data-pagefind-body>
+    <meta data-pagefind-meta="image[content]" content={post.data.heroImage?.src ?? `/og/blog/${post.id}.png`} />
+    <meta data-pagefind-meta="description[content]" content={post.data.description} />
+    <meta data-pagefind-meta="date[content]" content={post.data.pubDate.toISOString()} />
+    <meta data-pagefind-meta="reading_time[content]" content={String(readingTime)} />
+    <meta data-pagefind-meta="category[content]" content={post.data.category} />
+    <meta data-pagefind-filter="category[content]" content={post.data.category} />
+    {post.data.tags.map((tag) => (
+      <meta data-pagefind-filter="tag[content]" content={tag} />
+    ))}
+    <header class="mb-8">
+      <div class="flex flex-wrap items-center gap-2">
+        <time class="text-sm text-muted" datetime={post.data.pubDate.toISOString()}>
+          {post.data.pubDate.toLocaleDateString("ja-JP")}
+        </time>
+        {post.data.updatedDate && (
+          <span class="text-sm text-muted">
+            （更新: <time datetime={post.data.updatedDate.toISOString()}>{post.data.updatedDate.toLocaleDateString("ja-JP")}</time>）
+          </span>
+        )}
+        <span class="text-sm text-muted">約{readingTime}分で読めます</span>
+        <CategoryBadge category={post.data.category} />
+        {post.data.draft && <DraftBadge />}
+      </div>
+      <h1 class="text-3xl font-bold font-heading mt-2">{post.data.title}</h1>
+      <div class="flex gap-2 mt-3">
+        {post.data.tags.map((tag) => (
+          <a
+            href={`/blog/tag/${encodeURIComponent(tag)}/`}
+            class="text-xs px-2 py-1 rounded-full bg-border text-muted hover:bg-accent/10 hover:text-accent transition-colors"
+          >
+            {tag}
+          </a>
+        ))}
+      </div>
+    </header>
+    {post.data.heroImage && (
+      <div class="mb-8 rounded-2xl overflow-hidden">
+        <Image
+          src={post.data.heroImage}
+          alt=""
+          widths={[400, 800, 1200, 1600]}
+          sizes="(max-width: 672px) 100vw, 672px"
+          class="w-full object-cover"
+          style="aspect-ratio: 1200/630;"
+          loading="eager"
+          fetchpriority="high"
+        />
+      </div>
+    )}
+    <div class="prose max-w-none">
+      <Content />
+    </div>
+    <CopyCodeButton />
+    <MermaidZoom />
+
+    <ShareButtons url={new URL(`/blog/${post.id}/`, Astro.site).toString()} title={post.data.title} />
+
+    {relatedPosts.length > 0 && (
+      <section class="mt-12 pt-8 border-t border-border">
+        <h2 class="text-xl font-bold font-heading mb-6">関連記事</h2>
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {relatedPosts.map((rp) => <BlogPostCard post={rp} />)}
+        </div>
+      </section>
+    )}
+  </article>
+  <aside class="hidden 2xl:block absolute top-12 bottom-0 -right-64 w-56">
+    <TableOfContents headings={headings} />
+  </aside>
+  </div>
+</Layout>

@@ -1,0 +1,755 @@
+---
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import { render } from "astro:content";
+import CopyCodeButton from "../components/CopyCodeButton.astro";
+import DraftBadge from "../components/DraftBadge.astro";
+import ProjectStack from "../components/ProjectStack.astro";
+import ProjectTabs from "../components/ProjectTabs.astro";
+import { pageTitle } from "../lib/page-title";
+import Layout from "./Layout.astro";
+
+/**
+ * 制作物ごとの LP(`layout: landing`)。上から、ヒーロー → 画面 → 裏側(本文) → リンク。
+ * 画面設計は docs/design/pages/project-landing.md、受け入れ条件は docs/features/project-landing.md。
+ */
+interface Props {
+  project: CollectionEntry<"projects">;
+  /** `PRJ-NNN` の連番 */
+  code: string;
+}
+
+const { project, code } = Astro.props;
+const { Content, headings } = await render(project);
+/** 裏側の目次に出す見出し(本文の `##`) */
+const storyHeadings = headings.filter((h) => h.depth === 2);
+const {
+  title,
+  description,
+  tagline,
+  pubDate,
+  updatedDate,
+  heroImage,
+  heroAlt,
+  links,
+  install,
+  facts,
+  screens,
+  galleries,
+  draft,
+  noindex,
+} = project.data;
+const year = pubDate.getFullYear();
+/** 先頭がウィンドウを重ねた並びなら、それがヒーローの絵になる(`heroImage` は一覧のカードと OG にだけ使う) */
+const stackLeads = galleries[0]?.kind === "stack";
+---
+
+<Layout
+  title={pageTitle(title, "Projects")}
+  description={description}
+  ogImage={`/og/projects/${project.id}.png`}
+  noindex={noindex}
+  breadcrumbs={[{ name: "ホーム", url: "/" }, { name: "Projects", url: "/projects/" }, { name: title }]}
+  background={false}
+>
+  <article class="lp" data-layout="landing">
+    <!-- ─── ヒーロー ─────────────────────────────────────────────────── -->
+    <header class="hero">
+      <div class="hero__main">
+        <p class="hero__eyebrow">
+          <span class="label">Project</span>
+          <span class="hero__code">{code} · {year}</span>
+          {draft && <DraftBadge />}
+        </p>
+        <h1 class="hero__name">{title}</h1>
+        <p class="hero__tagline" data-testid="lp-tagline">{tagline ?? description}</p>
+        <span class="hero__rule" aria-hidden="true"></span>
+        {tagline && <p class="hero__desc">{description}</p>}
+
+        {links.length > 0 && (
+          <ul class="hero__links" data-testid="lp-hero-links">
+            {links.map((link, i) => (
+              <li>
+                <a
+                  class:list={["cta", i === 0 && "cta--main"]}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  {link.label}
+                  <span class="cta__arrow" aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {(facts.length > 0 || install) && (
+        <div class="side">
+          {facts.length > 0 && (
+            <dl class="facts">
+              {facts.map((fact) => (
+                <div class="facts__row">
+                  <dt>{fact.label}</dt>
+                  <dd>{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {install && (
+            <div class="install" data-testid="lp-install">
+              <span class="install__label">入れる</span>
+              <pre class="install__pre"><code>{install}</code></pre>
+            </div>
+          )}
+        </div>
+      )}
+    </header>
+
+    {heroImage && !stackLeads && (
+      <figure class="shot shot--hero">
+        <Image
+          src={heroImage}
+          alt={heroAlt ?? ""}
+          widths={[640, 1000, 1400, 2000]}
+          sizes="(max-width: 1088px) 100vw, 1088px"
+          loading="eager"
+          fetchpriority="high"
+        />
+      </figure>
+    )}
+
+    <!-- ─── 図の並び(見た目・見せ方など) ─────────────────────────────── -->
+    {galleries.map((gallery, g) =>
+      gallery.kind === "stack" ? (
+        <ProjectStack gallery={gallery} index={g} />
+      ) : (
+        <section class="sec" aria-labelledby={`lp-gallery-${g}-title`} data-testid="lp-gallery">
+          <div class="sec__head">
+            <span class="label">{gallery.label}</span>
+            <h2 id={`lp-gallery-${g}-title`} class="sec__title">{gallery.title}</h2>
+          </div>
+          <div class="sec__body">
+          {gallery.lead && (
+            <div class="sec__lead">
+              {gallery.lead.split(/\n{2,}/).map((para) => <p>{para}</p>)}
+            </div>
+          )}
+          {gallery.kind === "tabs" ? (
+            <ProjectTabs gallery={gallery} index={g} />
+          ) : (
+            <ul class:list={["gallery", `gallery--${gallery.kind}`]}>
+              {gallery.items.map((item) => (
+                <li>
+                  <figure class="shot" data-testid="lp-figure">
+                    <Image
+                      src={item.image}
+                      alt={item.alt}
+                      widths={[320, 480, 856]}
+                      sizes={gallery.kind === "small" ? "(max-width: 900px) 50vw, 280px" : "(max-width: 900px) 100vw, 420px"}
+                      loading="lazy"
+                    />
+                    <figcaption class="gallery__caption">
+                      {gallery.kind === "medium" && <strong class="shot__title">{item.name ?? item.alt}</strong>}
+                      <span>{item.caption}</span>
+                    </figcaption>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          )}
+          </div>
+        </section>
+      ),
+    )}
+
+    <!-- ─── 画面 ─────────────────────────────────────────────────────── -->
+    {screens.length > 0 && (
+      <section class="sec" aria-labelledby="lp-screens-title">
+        <div class="sec__head">
+          <span class="label">Screens</span>
+          <h2 id="lp-screens-title" class="sec__title">画面</h2>
+        </div>
+        <ol class="screens">
+          {screens.map((screen, i) => (
+            <li>
+              <figure class="shot" data-testid="lp-figure">
+                <Image
+                  src={screen.image}
+                  alt={screen.alt}
+                  widths={[480, 856, 1200]}
+                  sizes="(max-width: 900px) 100vw, 720px"
+                  loading="lazy"
+                />
+                <figcaption class="shot__caption">
+                  <span class="shot__num">{String(i + 1).padStart(2, "0")}</span>
+                  <span class="shot__text">
+                    <strong class="shot__title">{screen.alt}</strong>
+                    <span>{screen.caption}</span>
+                  </span>
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    <!-- ─── 裏側(本文) ───────────────────────────────────────────────── -->
+    <section class="sec" aria-label="裏側">
+      <div class="sec__head">
+        <span class="label">Story</span>
+        <p class="sec__title">裏側</p>
+        <span class="sec__meta">
+          <time datetime={pubDate.toISOString()}>{pubDate.toLocaleDateString("ja-JP")}</time>
+          {updatedDate && (
+            <>
+              {" · 更新 "}
+              <time datetime={updatedDate.toISOString()}>{updatedDate.toLocaleDateString("ja-JP")}</time>
+            </>
+          )}
+        </span>
+        {storyHeadings.length > 1 && (
+          <nav class="toc" aria-label="裏側の目次" data-testid="lp-story-toc">
+            <ol>
+              {storyHeadings.map((h) => (
+                <li>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+      </div>
+      <div class="story prose max-w-none" data-testid="lp-story">
+        <Content />
+      </div>
+    </section>
+
+    <!-- ─── リンク ───────────────────────────────────────────────────── -->
+    <section class="sec sec--last" aria-labelledby="lp-links-title">
+      <div class="sec__head">
+        <span class="label">Links</span>
+        <h2 id="lp-links-title" class="sec__title">リンク</h2>
+      </div>
+      <div class="outro">
+        {links.length > 0 && (
+          <ul class="outro__links" data-testid="lp-outro-links">
+            {links.map((link) => (
+              <li>
+                <a class="outro__link" href={link.url} target="_blank" rel="noopener">
+                  <span class="outro__label">{link.label}</span>
+                  <span class="outro__host">{new URL(link.url).host}{new URL(link.url).pathname.replace(/\/$/, "")}</span>
+                  <span class="outro__arrow" aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        <a class="outro__back" href="/projects/">← Projects</a>
+      </div>
+    </section>
+  </article>
+  <CopyCodeButton />
+</Layout>
+
+<style>
+  /* 組みは About と揃える: 左に小さなラベル、右に中身。色はトークンだけを使う */
+  .lp {
+    --rule: color-mix(in srgb, var(--color-text) 18%, transparent);
+    --rule-soft: color-mix(in srgb, var(--color-text) 8%, transparent);
+    --ink-soft: color-mix(in srgb, var(--color-text) 65%, transparent);
+    --ink-body: color-mix(in srgb, var(--color-text) 84%, transparent);
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+  @media (min-width: 768px) {
+    .lp { padding: 3.5rem 2.5rem 5rem; }
+  }
+
+  .label {
+    font-family: var(--font-heading);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  /* ─── ヒーロー ─────────────────────────────────────────────────── */
+  .hero {
+    display: grid;
+    gap: 2.5rem;
+    padding-bottom: 2.5rem;
+  }
+  @media (min-width: 900px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+      gap: 3.5rem;
+      align-items: start;
+    }
+  }
+  .hero__main {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+  .hero__eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    margin: 0;
+  }
+  .hero__code {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .hero__name {
+    font-family: var(--font-heading);
+    font-size: clamp(2.75rem, 7vw, 4.25rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .hero__tagline {
+    margin: 0;
+    max-width: 26em;
+    font-size: clamp(1.1rem, 2.2vw, 1.35rem);
+    font-weight: 700;
+    line-height: 1.7;
+    color: var(--color-text);
+    text-wrap: balance;
+  }
+  .hero__rule {
+    display: block;
+    width: 3rem;
+    height: 2px;
+    background: var(--color-gold);
+  }
+  .hero__desc {
+    margin: 0;
+    max-width: 34em;
+    font-size: 1rem;
+    line-height: 2;
+    color: var(--ink-body);
+  }
+  .hero__links {
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+  }
+  /* 狭い画面では 2 列に揃える(1 つだけ次の行に落ちるのを防ぐ) */
+  @media (max-width: 520px) {
+    .hero__links {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.25rem 1.5rem;
+    }
+    .hero__links .cta {
+      display: flex;
+      justify-content: space-between;
+    }
+  }
+  /* 主導線はホームと同じ、面を持たない罫線ラベル */
+  .cta {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding: 0.5rem 0 0.55rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--color-text);
+    border-bottom: 1px solid var(--color-border);
+    transition:
+      color 0.2s,
+      border-color 0.2s;
+  }
+  .cta:hover { border-bottom-color: var(--color-text); }
+  .cta--main {
+    color: var(--color-gold);
+    border-bottom-color: var(--color-gold);
+  }
+  .cta--main:hover {
+    color: var(--color-gold-hover);
+    border-bottom-color: var(--color-gold-hover);
+  }
+  .cta__arrow {
+    font-size: 0.8em;
+    transition: transform 0.2s;
+  }
+  .cta:hover .cta__arrow { transform: translate(2px, -2px); }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    min-width: 0;
+    font-size: 0.85rem;
+    line-height: 1.7;
+  }
+  @media (min-width: 900px) {
+    .side {
+      border-left: 1px solid var(--rule-soft);
+      padding-left: 1.75rem;
+      margin-top: 0.75rem;
+    }
+  }
+  /* 仕様の表のように、行ごとに細い罫で区切る */
+  .facts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 1.25rem;
+    margin: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .facts__row {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    align-items: baseline;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .facts dt,
+  .install__label {
+    font-family: var(--font-heading);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .facts dd { margin: 0; color: var(--ink-body); }
+
+  .install {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  /* コードの枠は記事と同じく常に暗い。コピーのボタンは CopyCodeButton が付ける */
+  .install__pre {
+    position: relative;
+    margin: 0;
+    padding: 0.85rem 3rem 0.85rem 1rem;
+    border-radius: 0.6rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #16171b;
+    color: #e5e5e5;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.7;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .install__pre code::before {
+    content: "$ ";
+    color: rgba(255, 255, 255, 0.4);
+    user-select: none;
+  }
+
+  /* ─── 画面の図 ─────────────────────────────────────────────────── */
+  .shot {
+    margin: 0;
+    min-width: 0;
+  }
+  /* 端末の画面は地の白と喧嘩するので、細い罫で囲む */
+  .shot :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--rule);
+    border-radius: 0.75rem;
+    background: #16171b;
+  }
+  /* ヒーローの 1 枚は、上下に足した地の帯を切り、影で紙から浮かせる。広い画面では組みの幅より少し外へ出す */
+  .shot--hero { margin: 0.5rem 0 2rem; }
+  .shot--hero :global(img) {
+    aspect-ratio: 1000 / 600;
+    object-fit: cover;
+    border-radius: 0.9rem;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.08),
+      0 28px 56px -28px rgb(0 0 0 / 0.45);
+  }
+  @media (min-width: 1240px) {
+    .shot--hero { margin-inline: -3rem; }
+  }
+  .shot__caption {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.9rem;
+    margin-top: 0.9rem;
+    font-size: 0.9rem;
+    line-height: 1.8;
+    color: var(--ink-body);
+  }
+  .shot__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+  .shot__title {
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+  .shot__num {
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+    padding-top: 0.15rem;
+  }
+  /* 図の並び。small は画面の左上を切り抜いた見本を 3 列、medium は画面をそのまま 2 列 */
+  .gallery {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    min-width: 0;
+  }
+  .gallery li { min-width: 0; }
+  .gallery--small {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 0.9rem;
+  }
+  .gallery--small :global(img) {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: left top;
+    border-radius: 0.6rem;
+  }
+  .gallery--small .gallery__caption {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+  }
+  .gallery--medium {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem 1.25rem;
+  }
+  /* 下の空きの多い画面があるので、上から 5:2 で切って高さを揃える */
+  .gallery--medium :global(img) {
+    aspect-ratio: 5 / 2;
+    object-fit: cover;
+    object-position: left top;
+    border-radius: 0.6rem;
+  }
+  .gallery--medium .gallery__caption {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  @media (min-width: 640px) {
+    .gallery--small { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.75rem 1.1rem; }
+    .gallery--medium { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .gallery__caption {
+    margin-top: 0.6rem;
+    font-size: 0.85rem;
+    line-height: 1.7;
+    color: var(--ink-body);
+  }
+  /* 段の説明は右の中身の先頭に置く(左のラベルの幅では 1 行が短すぎて詰まる)。行の長さは裏側の本文と揃える */
+  .sec__body { min-width: 0; }
+  .sec__lead {
+    display: grid;
+    gap: 1rem;
+    margin: 0 0 1.75rem;
+    max-width: 42rem;
+    font-size: 1rem;
+    line-height: 2;
+    color: var(--ink-body);
+  }
+  /* 導入文は空行で段落に分かれる */
+  .sec__lead p { margin: 0; }
+
+  .screens {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2.75rem;
+    min-width: 0;
+  }
+  .screens li { min-width: 0; }
+
+  /* ─── 節: 左ラベル、右に中身 ────────────────────────────────────── */
+  .sec {
+    display: grid;
+    gap: 1.25rem;
+    padding: 2.75rem 0;
+    border-top: 1px solid var(--rule-soft);
+  }
+  @media (min-width: 900px) {
+    .sec {
+      grid-template-columns: 12.5rem minmax(0, 1fr);
+      gap: 3rem;
+      padding: 3.25rem 0;
+    }
+  }
+  .sec--last { padding-bottom: 1rem; }
+  .sec__head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+  @media (min-width: 900px) {
+    .sec__head {
+      position: sticky;
+      top: 1.5rem;
+      align-self: start;
+    }
+  }
+  .sec__title {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    margin: 0;
+  }
+  .sec__meta {
+    font-family: var(--font-heading);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 裏側の目次。左のラベルの下で、読んでいる間ついてくる */
+  .toc { display: none; }
+  @media (min-width: 900px) {
+    .toc {
+      display: block;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--rule-soft);
+      width: 100%;
+    }
+  }
+  .toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: lp-toc;
+    display: grid;
+    gap: 0.45rem;
+  }
+  .toc li { counter-increment: lp-toc; }
+  .toc a {
+    display: grid;
+    grid-template-columns: 1.6rem minmax(0, 1fr);
+    align-items: baseline;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    transition: color 0.2s;
+  }
+  .toc a::before {
+    content: counter(lp-toc, decimal-leading-zero);
+    font-family: var(--font-heading);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    font-variant-numeric: tabular-nums;
+  }
+  .toc a:hover { color: var(--color-accent); }
+
+  /* ─── 裏側(本文) ───────────────────────────────────────────────── */
+  .story {
+    counter-reset: lp-story;
+    max-width: 42rem;
+    min-width: 0;
+  }
+  .story :global(> :first-child) { margin-top: 0; }
+  .story :global(> :last-child) { margin-bottom: 0; }
+  /* 見出しに順の番号を振る(背景 → 狙い → 結果 → これから の順が見える) */
+  .story :global(h2) {
+    counter-increment: lp-story;
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    font-size: 1.35rem;
+  }
+  .story :global(h2)::before {
+    content: counter(lp-story, decimal-leading-zero);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ─── リンク ───────────────────────────────────────────────────── */
+  .outro {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    min-width: 0;
+  }
+  .outro__links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .outro__link {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 1rem 0.25rem;
+    border-bottom: 1px solid var(--rule-soft);
+    color: var(--color-text);
+    transition: color 0.2s;
+  }
+  @media (max-width: 520px) {
+    .outro__link { grid-template-columns: minmax(0, 1fr) auto; }
+    .outro__host { grid-column: 1; grid-row: 2; }
+  }
+  .outro__link:hover { color: var(--color-accent); }
+  .outro__label {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .outro__host {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+  .outro__arrow {
+    font-size: 0.9rem;
+    transition: transform 0.2s;
+  }
+  .outro__link:hover .outro__arrow { transform: translate(2px, -2px); }
+  .outro__back {
+    align-self: flex-start;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-accent);
+  }
+  .outro__back:hover { text-decoration: underline; }
+
+  @media print {
+    .sec__head { position: static; }
+    .toc { display: none; }
+  }
+</style>

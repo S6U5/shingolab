@@ -1,0 +1,74 @@
+---
+import { Image } from "astro:assets";
+import { getCollection, render } from "astro:content";
+import CopyCodeButton from "../../components/CopyCodeButton.astro";
+import DraftBadge from "../../components/DraftBadge.astro";
+import Layout from "../../layouts/Layout.astro";
+import ProjectLanding from "../../layouts/ProjectLanding.astro";
+import { pageTitle } from "../../lib/page-title";
+import { assignProjectCodes } from "../../lib/projects";
+
+export async function getStaticPaths() {
+  const projects = (await getCollection("projects")).filter(
+    (p) => import.meta.env.DEV || !p.data.draft,
+  );
+  const codeMap = assignProjectCodes(projects);
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: { project, code: codeMap.get(project.id) ?? "PRJ-000" },
+  }));
+}
+
+const { project, code } = Astro.props;
+const isLanding = project.data.layout === "landing";
+// LP の本文は ProjectLanding が render する
+const { Content } = isLanding ? { Content: null } : await render(project);
+---
+
+{isLanding && <ProjectLanding project={project} code={code} />}
+{!isLanding && Content && (
+<Layout title={pageTitle(project.data.title, "Projects")} description={project.data.description} ogImage={`/og/projects/${project.id}.png`} noindex={project.data.noindex} breadcrumbs={[{ name: "ホーム", url: "/" }, { name: "Products", url: "/projects/" }, { name: project.data.title }]} background={false}>
+  <div>
+  <article class="page-shell" data-layout="article">
+    <header class="mb-8">
+      <div class="flex flex-wrap items-center gap-2">
+        <time class="text-sm text-muted" datetime={project.data.pubDate.toISOString()}>
+          {project.data.pubDate.toLocaleDateString("ja-JP")}
+        </time>
+        {project.data.updatedDate && (
+          <span class="text-sm text-muted">
+            （更新: <time datetime={project.data.updatedDate.toISOString()}>{project.data.updatedDate.toLocaleDateString("ja-JP")}</time>）
+          </span>
+        )}
+        {project.data.draft && <DraftBadge />}
+      </div>
+      <h1 class="text-3xl font-bold font-heading mt-2">{project.data.title}</h1>
+      <p class="text-muted mt-2">{project.data.description}</p>
+      <div class="flex flex-wrap gap-2 mt-3">
+        {project.data.tags.map((tech) => (
+          <span class="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent">{tech}</span>
+        ))}
+      </div>
+    </header>
+    {project.data.heroImage && (
+      <div class="mb-10 rounded-2xl overflow-hidden border border-border">
+        <Image
+          src={project.data.heroImage}
+          alt=""
+          widths={[600, 900, 1200, 1600]}
+          sizes="(max-width: 672px) 100vw, 672px"
+          class="w-full object-cover"
+          style="aspect-ratio: 3/2;"
+          loading="eager"
+          fetchpriority="high"
+        />
+      </div>
+    )}
+    <div class="prose max-w-none">
+      <Content />
+    </div>
+    <CopyCodeButton />
+  </article>
+  </div>
+</Layout>
+)}

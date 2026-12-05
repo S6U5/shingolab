@@ -1,0 +1,427 @@
+---
+import { type CollectionEntry, getCollection } from "astro:content";
+import type { GetStaticPathsOptions } from "astro";
+import BlogPostCard from "../../components/BlogPostCard.astro";
+import CorridorArrival from "../../components/CorridorArrival.astro";
+import Pagination from "../../components/Pagination.astro";
+import Layout from "../../layouts/Layout.astro";
+import { CATEGORIES, type CategoryId } from "../../lib/categories";
+
+export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
+  const posts = (await getCollection("blog"))
+    .filter((post) => import.meta.env.DEV || !post.data.draft)
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+  return paginate(posts, { pageSize: 24 });
+}
+
+type Page = {
+  data: CollectionEntry<"blog">[];
+  start: number;
+  end: number;
+  total: number;
+  currentPage: number;
+  size: number;
+  lastPage: number;
+  url: { current: string; prev?: string; next?: string; first?: string; last?: string };
+};
+
+const { page } = Astro.props as { page: Page };
+
+const allPosts = (await getCollection("blog")).filter(
+  (post) => import.meta.env.DEV || !post.data.draft,
+);
+const allTags = [...new Set(allPosts.flatMap((post) => post.data.tags))].sort();
+
+const categoryEntries = Object.entries(CATEGORIES) as [
+  CategoryId,
+  (typeof CATEGORIES)[CategoryId],
+][];
+
+const pageTitle =
+  page.currentPage === 1
+    ? "Blog - ShingoLab"
+    : `Blog (${page.currentPage}/${page.lastPage}) - ShingoLab`;
+
+const pageDescription =
+  page.currentPage === 1
+    ? "ShingoLab のブログ記事の一覧です。技術メモや開発の記録を、キーワードやカテゴリで探せます。"
+    : `ShingoLab のブログ記事の一覧（${page.currentPage}/${page.lastPage} ページ）です。技術メモや開発の記録を、キーワードやカテゴリで探せます。`;
+---
+
+<Layout title={pageTitle} description={pageDescription} breadcrumbs={[{ name: "ホーム", url: "/" }, { name: "Blog" }]}>
+  {page.currentPage === 1 && <CorridorArrival slot="head" />}
+  <div class="page-shell">
+    <section class="mb-12">
+      <h1 class="text-4xl font-bold font-heading mb-3">Blog</h1>
+      <p class="text-muted text-lg">技術メモや開発記録をまとめています。</p>
+    </section>
+
+    <section class="mb-8">
+      <div class="relative">
+        <svg
+          class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted pointer-events-none"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <label for="blog-search" class="sr-only">記事を検索</label>
+        <input
+          id="blog-search"
+          type="search"
+          placeholder="記事を検索..."
+          class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border bg-bg text-text placeholder:text-muted focus-visible:border-accent transition-colors"
+          data-testid="blog-search"
+          autocomplete="off"
+        />
+      </div>
+    </section>
+
+    <section class="mb-6 flex flex-wrap gap-2" aria-label="カテゴリフィルター" data-testid="category-filters">
+      <button
+        type="button"
+        class="category-filter text-sm px-3 py-1.5 rounded-full font-medium transition-colors"
+        data-category-filter="all"
+        data-testid="category-filter"
+        aria-pressed="true"
+      >
+        すべて
+      </button>
+      {categoryEntries.map(([id, cat]) => (
+        <button
+          type="button"
+          class="category-filter text-sm px-3 py-1.5 rounded-full font-medium transition-colors"
+          data-category-filter={id}
+          data-testid="category-filter"
+          aria-pressed="false"
+        >
+          {cat.label}
+        </button>
+      ))}
+    </section>
+
+    <section class="mb-10 flex flex-wrap gap-2" aria-label="タグ一覧">
+      {allTags.map((tag) => (
+        <a
+          href={`/blog/tag/${encodeURIComponent(tag)}/`}
+          class="text-sm px-3 py-1.5 rounded-full bg-border text-muted font-medium hover:bg-accent/10 hover:text-accent transition-colors"
+          data-testid="tag-link"
+        >
+          {tag}
+        </a>
+      ))}
+    </section>
+
+    {page.data.length === 0 && <p class="text-muted">記事はまだありません。</p>}
+
+    <!-- カード描画コンテナ。検索時は中身を Pagefind 結果に差し替える -->
+    <section
+      id="blog-post-list"
+      class="grid gap-6 sm:grid-cols-2"
+      aria-label="記事一覧"
+    >
+      {page.data.map((post, i) => (
+        <BlogPostCard
+          post={post}
+          priority={page.currentPage === 1 && i < 2}
+          data-post-id={post.id}
+          data-category={post.data.category}
+        />
+      ))}
+    </section>
+
+    <Pagination
+      current={page.currentPage}
+      lastPage={page.lastPage}
+      urlBase="/blog/"
+      prevUrl={page.url.prev}
+      nextUrl={page.url.next}
+    />
+
+    <p id="blog-no-results" class="hidden text-muted text-center py-8" data-testid="blog-no-results">
+      検索結果が見つかりませんでした。
+      <button id="blog-clear-search" class="text-accent hover:underline ml-1" data-testid="blog-clear-search">
+        検索をクリア
+      </button>
+    </p>
+
+    <p
+      id="blog-search-unavailable"
+      class="hidden text-muted text-center py-8 text-sm"
+      data-testid="blog-search-unavailable"
+    >
+      いまは検索を使えません。時間をおいてから、もう一度お試しください。
+    </p>
+
+    <!-- Client-side card template (cloned by JS for search results) -->
+    <template id="blog-card-template">
+      <a class="group block rounded-2xl border border-border bg-bg overflow-hidden transition-colors hover:border-accent" data-testid="post-card">
+        <div class="overflow-hidden">
+          <img alt="" width="1200" height="630" class="w-full object-cover transition-transform duration-300 group-hover:scale-105" style="aspect-ratio: 1200/630;" loading="lazy" decoding="async" data-card-image />
+        </div>
+        <div class="p-6">
+          <div class="flex flex-wrap items-center gap-2">
+            <time class="text-sm text-muted" data-card-time></time>
+            <span class="text-sm text-muted" data-card-reading></span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full hidden" data-testid="category-badge" data-card-category></span>
+          </div>
+          <h2 class="mt-1 text-xl font-semibold font-heading group-hover:text-accent transition-colors" data-card-title></h2>
+          <p class="mt-2 text-muted text-sm line-clamp-2" data-card-description></p>
+        </div>
+      </a>
+    </template>
+
+    <script type="application/json" id="blog-category-data" set:html={JSON.stringify(CATEGORIES)} />
+  </div>
+</Layout>
+
+<script>
+  type CategoryMeta = { label: string; badgeClass: string };
+
+  type PagefindResultData = {
+    url: string;
+    excerpt: string;
+    meta: {
+      title?: string;
+      image?: string;
+      description?: string;
+      date?: string;
+      reading_time?: string;
+      category?: string;
+    };
+  };
+
+  type PagefindModule = {
+    init?: () => Promise<void>;
+    search: (
+      query: string | null,
+      options?: { filters?: Record<string, string | string[]> },
+    ) => Promise<{ results: { data: () => Promise<PagefindResultData> }[] }>;
+  };
+
+  let pagefindModule: PagefindModule | null = null;
+  let pagefindLoadFailed = false;
+
+  async function getPagefind(): Promise<PagefindModule | null> {
+    if (pagefindModule) return pagefindModule;
+    if (pagefindLoadFailed) return null;
+    try {
+      // build 時に /pagefind/pagefind.js が生成される。URL を動的に構築して
+      // Rollup の静的解決をスキップさせる。
+      const url = `${window.location.origin}/pagefind/pagefind.js`;
+      const mod = (await import(/* @vite-ignore */ url)) as PagefindModule;
+      if (mod.init) await mod.init();
+      pagefindModule = mod;
+      return mod;
+    } catch (e) {
+      console.warn("Pagefind index not available. Run `pnpm build` to generate.", e);
+      pagefindLoadFailed = true;
+      return null;
+    }
+  }
+
+  function formatDate(iso: string): string {
+    return new Date(iso).toLocaleDateString("ja-JP");
+  }
+
+  function buildCard(
+    data: PagefindResultData,
+    categories: Record<string, CategoryMeta>,
+    template: HTMLTemplateElement,
+  ): HTMLElement {
+    const fragment = template.content.cloneNode(true) as DocumentFragment;
+    const root = fragment.firstElementChild as HTMLAnchorElement;
+
+    root.setAttribute("href", data.url);
+
+    const img = root.querySelector<HTMLImageElement>("[data-card-image]");
+    if (img && data.meta.image) img.src = data.meta.image;
+
+    const time = root.querySelector<HTMLTimeElement>("[data-card-time]");
+    if (time && data.meta.date) {
+      time.dateTime = data.meta.date;
+      time.textContent = formatDate(data.meta.date);
+    }
+
+    const reading = root.querySelector<HTMLSpanElement>("[data-card-reading]");
+    if (reading && data.meta.reading_time) {
+      reading.textContent = `約${data.meta.reading_time}分`;
+    }
+
+    const catBadge = root.querySelector<HTMLSpanElement>("[data-card-category]");
+    if (catBadge && data.meta.category) {
+      const cat = categories[data.meta.category];
+      if (cat) {
+        catBadge.textContent = cat.label;
+        for (const cls of cat.badgeClass.split(/\s+/)) {
+          if (cls) catBadge.classList.add(cls);
+        }
+        catBadge.classList.remove("hidden");
+        root.setAttribute("data-category", data.meta.category);
+      }
+    }
+
+    const title = root.querySelector<HTMLHeadingElement>("[data-card-title]");
+    if (title) title.textContent = data.meta.title ?? "";
+
+    const desc = root.querySelector<HTMLParagraphElement>("[data-card-description]");
+    if (desc) desc.textContent = data.meta.description ?? "";
+
+    return root;
+  }
+
+  function setupBlogSearch() {
+    const input = document.getElementById("blog-search") as HTMLInputElement | null;
+    const list = document.getElementById("blog-post-list");
+    const pagination = document.querySelector<HTMLElement>('[data-testid="pagination"]');
+    const noResults = document.getElementById("blog-no-results");
+    const unavailable = document.getElementById("blog-search-unavailable");
+    const clearBtn = document.getElementById("blog-clear-search");
+    const catEl = document.getElementById("blog-category-data");
+    const template = document.getElementById("blog-card-template") as HTMLTemplateElement | null;
+    const categoryBtns = document.querySelectorAll<HTMLButtonElement>("[data-category-filter]");
+
+    if (!input || !list || !noResults || !unavailable || !catEl || !template) return;
+
+    const categories: Record<string, CategoryMeta> = JSON.parse(catEl.textContent || "{}");
+
+    // ページ表示時にサーバーレンダリングされた paginated カードをディープコピーで保存。
+    // 検索モードに入るときは list の中身を Pagefind 結果に差し替え、解除時にここから復元する。
+    const paginatedCards: Node[] = Array.from(list.children).map((c) => c.cloneNode(true));
+
+    let activeCategory = "all";
+    let searchToken = 0;
+
+    function isFiltering(): boolean {
+      const query = (input?.value ?? "").trim();
+      return Boolean(query) || activeCategory !== "all";
+    }
+
+    function clearChildren(el: HTMLElement | null) {
+      if (!el) return;
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+
+    function restorePaginatedCards() {
+      if (!list) return;
+      clearChildren(list);
+      for (const c of paginatedCards) {
+        list.appendChild(c.cloneNode(true));
+      }
+    }
+
+    function showDefault() {
+      restorePaginatedCards();
+      pagination?.classList.remove("hidden");
+      noResults?.classList.add("hidden");
+      unavailable?.classList.add("hidden");
+    }
+
+    function showSearchMode() {
+      pagination?.classList.add("hidden");
+    }
+
+    async function applyFilter() {
+      const query = (input?.value ?? "").trim();
+      const token = ++searchToken;
+
+      if (!isFiltering()) {
+        showDefault();
+        syncUrl(query);
+        return;
+      }
+
+      const pf = await getPagefind();
+      if (token !== searchToken) return;
+
+      if (!pf) {
+        showSearchMode();
+        clearChildren(list);
+        noResults?.classList.add("hidden");
+        unavailable?.classList.remove("hidden");
+        syncUrl(query);
+        return;
+      }
+
+      unavailable?.classList.add("hidden");
+      showSearchMode();
+
+      const filters =
+        activeCategory && activeCategory !== "all" ? { category: activeCategory } : undefined;
+      const searchQuery = query.length > 0 ? query : null;
+
+      const response = await pf.search(searchQuery, filters ? { filters } : undefined);
+      if (token !== searchToken) return;
+      const dataList = await Promise.all(response.results.map((r) => r.data()));
+      if (token !== searchToken) return;
+
+      clearChildren(list);
+      if (dataList.length === 0) {
+        noResults?.classList.remove("hidden");
+      } else {
+        for (const d of dataList) {
+          list?.appendChild(buildCard(d, categories, template!));
+        }
+        noResults?.classList.add("hidden");
+      }
+
+      syncUrl(query);
+    }
+
+    function syncUrl(query: string) {
+      const url = new URL(window.location.href);
+      if (query) url.searchParams.set("q", query);
+      else url.searchParams.delete("q");
+      if (activeCategory !== "all") url.searchParams.set("category", activeCategory);
+      else url.searchParams.delete("category");
+      history.replaceState(null, "", url.toString());
+    }
+
+    function setActiveCategory(cat: string) {
+      activeCategory = cat;
+      for (const btn of categoryBtns) {
+        btn.setAttribute("aria-pressed", btn.dataset.categoryFilter === cat ? "true" : "false");
+      }
+      void applyFilter();
+    }
+
+    for (const btn of categoryBtns) {
+      btn.addEventListener("click", () => {
+        setActiveCategory(btn.dataset.categoryFilter ?? "all");
+      });
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q");
+    const cat = params.get("category");
+    if (q) input.value = q;
+    if (cat) {
+      setActiveCategory(cat);
+    } else if (q) {
+      void applyFilter();
+    }
+
+    let debounce: ReturnType<typeof setTimeout> | undefined;
+    input.addEventListener("input", () => {
+      clearTimeout(debounce);
+      debounce = setTimeout(() => void applyFilter(), 150);
+    });
+
+    clearBtn?.addEventListener("click", () => {
+      input.value = "";
+      setActiveCategory("all");
+      input.focus();
+    });
+  }
+
+  setupBlogSearch();
+  document.addEventListener("astro:after-swap", setupBlogSearch);
+</script>

@@ -1,0 +1,141 @@
+---
+const links = [
+  { href: "/blog/", label: "Blog" },
+  { href: "/projects/", label: "Projects" },
+  { href: "/about/", label: "About" },
+];
+---
+
+<button
+  type="button"
+  id="mobile-menu-btn"
+  class="md:hidden p-2 rounded-lg border border-border bg-bg hover:bg-border/50 transition-colors"
+  aria-label="メニューを開く"
+  aria-expanded="false"
+  aria-controls="mobile-nav"
+>
+  <svg
+    id="mobile-menu-icon-bars"
+    class="w-5 h-5"
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <line x1="3" y1="6" x2="21" y2="6"></line>
+    <line x1="3" y1="12" x2="21" y2="12"></line>
+    <line x1="3" y1="18" x2="21" y2="18"></line>
+  </svg>
+  <svg
+    id="mobile-menu-icon-close"
+    class="hidden w-5 h-5"
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <line x1="18" y1="6" x2="6" y2="18"></line>
+    <line x1="6" y1="6" x2="18" y2="18"></line>
+  </svg>
+</button>
+
+<nav
+  id="mobile-nav"
+  class="hidden absolute top-full left-0 right-0 bg-bg border-b border-border px-6 py-4 md:hidden"
+  aria-label="モバイルナビゲーション"
+  aria-modal="true"
+  role="dialog"
+  aria-labelledby="mobile-menu-btn"
+  hidden
+>
+  <ul class="space-y-3">
+    {links.map((link) => (
+      <li>
+        <a href={link.href} class="block hover:text-accent transition-colors">{link.label}</a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<script is:inline>
+  (function () {
+    var btn = document.getElementById("mobile-menu-btn");
+    var nav = document.getElementById("mobile-nav");
+    var iconBars = document.getElementById("mobile-menu-icon-bars");
+    var iconClose = document.getElementById("mobile-menu-icon-close");
+    if (!btn || !nav) return;
+
+    function focusableIn(el) {
+      return el.querySelectorAll('a[href], button, [tabindex]:not([tabindex="-1"])');
+    }
+
+    function setOpen(open) {
+      btn.setAttribute("aria-expanded", String(open));
+      btn.setAttribute("aria-label", open ? "メニューを閉じる" : "メニューを開く");
+      nav.classList.toggle("hidden", !open);
+      if (open) {
+        nav.removeAttribute("hidden");
+      } else {
+        nav.setAttribute("hidden", "");
+      }
+      if (iconBars) iconBars.classList.toggle("hidden", open);
+      if (iconClose) iconClose.classList.toggle("hidden", !open);
+      document.body.style.overflow = open ? "hidden" : "";
+      if (open) {
+        var first = focusableIn(nav)[0];
+        if (first) first.focus();
+      }
+    }
+
+    function isOpen() {
+      return btn.getAttribute("aria-expanded") === "true";
+    }
+
+    btn.addEventListener("click", function () {
+      setOpen(!isOpen());
+    });
+
+    // Esc / 外側クリック で閉じる
+    document.addEventListener("keydown", function (e) {
+      if (!isOpen()) return;
+      if (e.key === "Escape") {
+        setOpen(false);
+        btn.focus();
+        return;
+      }
+      if (e.key === "Tab") {
+        var f = focusableIn(nav);
+        if (!f.length) return;
+        var first = f[0];
+        var last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+
+    document.addEventListener("pointerdown", function (e) {
+      if (!isOpen()) return;
+      var t = e.target;
+      if (t === btn || btn.contains(t) || nav.contains(t)) return;
+      setOpen(false);
+    });
+
+    // リンク選択時も閉じる
+    nav.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest("a")) setOpen(false);
+    });
+  })();
+</script>

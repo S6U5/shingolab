@@ -1,0 +1,110 @@
+---
+interface Props {
+  url: string;
+  title: string;
+}
+
+const { url, title } = Astro.props;
+
+const encodedUrl = encodeURIComponent(url);
+const encodedTitle = encodeURIComponent(title);
+const urlWithoutScheme = url.replace(/^https?:\/\//, "");
+
+const twitterUrl = `https://x.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`;
+const hatenaUrl = `https://b.hatena.ne.jp/entry/s/${urlWithoutScheme}`;
+---
+
+<div class="mt-12 pt-8 border-t border-border">
+  <div class="flex gap-3">
+    <a
+      href={twitterUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="p-2 rounded-lg border border-border bg-bg hover:bg-border/50 transition-colors"
+      aria-label="Xでシェア"
+    >
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+      </svg>
+    </a>
+
+    <a
+      href={hatenaUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="p-2 rounded-lg border border-border bg-bg hover:bg-border/50 transition-colors"
+      aria-label="はてなブックマークに追加"
+    >
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <text x="2" y="19" font-size="18" font-weight="bold" font-family="Arial, sans-serif">B!</text>
+      </svg>
+    </a>
+
+    <button
+      type="button"
+      class="share-copy-btn p-2 rounded-lg border border-border bg-bg hover:bg-border/50 transition-colors"
+      aria-label="URLをコピー"
+      data-url={url}
+    >
+      <svg class="share-copy-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+        <rect width="8" height="4" x="8" y="2" rx="1" />
+      </svg>
+      <span class="share-copy-label sr-only text-sm leading-6"></span>
+    </button>
+  </div>
+</div>
+
+<script>
+  function announce(message: string) {
+    const fn = (window as unknown as { srAnnounce?: (m: string) => void }).srAnnounce;
+    if (fn) fn(message);
+  }
+
+  function setupShareCopyButtons() {
+    document.querySelectorAll<HTMLButtonElement>(".share-copy-btn").forEach((btn) => {
+      if (btn.dataset.initialized) return;
+      btn.dataset.initialized = "true";
+
+      if (!window.isSecureContext) {
+        btn.style.display = "none";
+        return;
+      }
+
+      let timerId: ReturnType<typeof setTimeout> | undefined;
+      btn.addEventListener("click", async () => {
+        const url = btn.dataset.url;
+        if (!url) return;
+
+        const icon = btn.querySelector<SVGElement>(".share-copy-icon");
+        const label = btn.querySelector<HTMLSpanElement>(".share-copy-label");
+        if (!icon || !label) return;
+
+        clearTimeout(timerId);
+
+        try {
+          await navigator.clipboard.writeText(url);
+          icon.classList.add("hidden");
+          label.classList.remove("sr-only");
+          label.textContent = "コピーしました";
+          btn.setAttribute("aria-label", "コピーしました");
+          announce("URLをコピーしました");
+        } catch {
+          label.classList.remove("sr-only");
+          label.textContent = "コピー失敗";
+          btn.setAttribute("aria-label", "コピーに失敗しました");
+          announce("URLのコピーに失敗しました");
+        }
+
+        timerId = setTimeout(() => {
+          icon.classList.remove("hidden");
+          label.classList.add("sr-only");
+          label.textContent = "";
+          btn.setAttribute("aria-label", "URLをコピー");
+        }, 2000);
+      });
+    });
+  }
+
+  setupShareCopyButtons();
+</script>

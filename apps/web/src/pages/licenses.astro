@@ -1,0 +1,202 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+const bundledLibraries = [
+  {
+    name: "three.js",
+    version: "0.180.0",
+    license: "MIT",
+    copyright: "Copyright © 2010-2025 three.js authors",
+    url: "https://github.com/mrdoob/three.js",
+  },
+  {
+    name: "React",
+    version: "19.2.4",
+    license: "MIT",
+    copyright: "Copyright (c) Meta Platforms, Inc. and affiliates.",
+    url: "https://github.com/facebook/react",
+  },
+  {
+    name: "React DOM",
+    version: "19.2.4",
+    license: "MIT",
+    copyright: "Copyright (c) Meta Platforms, Inc. and affiliates.",
+    url: "https://github.com/facebook/react",
+  },
+  {
+    name: "Astro",
+    version: "6.0.7",
+    license: "MIT",
+    copyright: "Copyright (c) 2021 Fred K. Schott",
+    url: "https://github.com/withastro/astro",
+  },
+  {
+    name: "@astrojs/react",
+    version: "5.0.1",
+    license: "MIT",
+    copyright: "Copyright (c) 2021 Fred K. Schott",
+    url: "https://github.com/withastro/astro",
+  },
+];
+
+const buildToolLibraries = [
+  {
+    name: "Tailwind CSS",
+    version: "4.2.2",
+    license: "MIT",
+    copyright: "Copyright (c) Tailwind Labs, Inc.",
+    url: "https://github.com/tailwindlabs/tailwindcss",
+  },
+  {
+    name: "Shiki",
+    version: "3.6.0",
+    license: "MIT",
+    copyright: "Copyright (c) 2021 Pine Wu",
+    url: "https://github.com/shikijs/shiki",
+  },
+  {
+    name: "rehype-mermaid",
+    version: "3.0.0",
+    license: "MIT",
+    copyright: "Copyright (c) Remco Haszing",
+    url: "https://github.com/remcohaszing/rehype-mermaid",
+  },
+  {
+    name: "Mermaid",
+    version: "11.13.0",
+    license: "MIT",
+    copyright: "Copyright (c) 2014 - 2024 Knut Sveidqvist",
+    url: "https://github.com/mermaid-js/mermaid",
+  },
+  {
+    name: "satori",
+    version: "0.25.0",
+    license: "MPL-2.0",
+    copyright: "Copyright (c) Vercel, Inc.",
+    url: "https://github.com/vercel/satori",
+  },
+  {
+    name: "Playwright",
+    version: "1.58.2",
+    license: "Apache-2.0",
+    copyright: "Copyright (c) Microsoft Corporation.",
+    url: "https://github.com/microsoft/playwright",
+  },
+  {
+    name: "lightningcss",
+    version: "1.32.0",
+    license: "MPL-2.0",
+    copyright: "Copyright (c) Devon Govett",
+    url: "https://github.com/parcel-bundler/lightningcss",
+  },
+];
+
+const fontLicenses = [
+  {
+    name: "Noto Sans JP",
+    license: "OFL-1.1",
+    copyright: "Copyright (c) Google Inc.",
+    url: "https://fonts.google.com/noto/specimen/Noto+Sans+JP",
+  },
+  {
+    name: "Inter",
+    license: "OFL-1.1",
+    copyright: "Copyright (c) Rasmus Andersson",
+    url: "https://github.com/rsms/inter",
+  },
+  {
+    name: "JetBrains Mono",
+    license: "OFL-1.1",
+    copyright: "Copyright (c) JetBrains s.r.o.",
+    url: "https://github.com/JetBrains/JetBrainsMono",
+  },
+];
+---
+
+<Layout title="ライセンス - ShingoLab" description="ShingoLab で使用しているオープンソースソフトウェアのライセンス表示です。" breadcrumbs={[{ name: "ホーム", url: "/" }, { name: "ライセンス" }]}>
+  <div class="page-shell">
+    <h1 class="text-3xl font-bold font-heading mb-4">ライセンス</h1>
+    <p class="text-muted mb-10 leading-relaxed">
+      当サイトは多くのオープンソースソフトウェアによって構築されています。
+      以下に、使用しているソフトウェアの著作権表示とライセンス全文を記載します。
+    </p>
+
+    <!-- ── Package lists ── -->
+
+    <section class="mb-12">
+      <h2 class="text-xl font-semibold font-heading mb-6">サイト出力に含まれるライブラリ</h2>
+      <p class="text-muted text-sm mb-4">ビルド後の HTML / JS にコードが含まれるパッケージです。</p>
+      <div class="space-y-4">
+        {bundledLibraries.map((lib) => (
+          <div class="rounded-xl border border-border bg-bg p-4">
+            <div class="flex items-baseline gap-2 flex-wrap">
+              <a href={lib.url} target="_blank" rel="noopener" class="font-semibold text-accent hover:underline">
+                {lib.name}
+              </a>
+              <span class="text-xs text-muted">{lib.version}</span>
+              <span class="ml-auto text-xs font-mono px-2 py-0.5 rounded-full bg-border text-muted">{lib.license}</span>
+            </div>
+            <p class="text-sm text-muted mt-1">{lib.copyright}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="mb-12">
+      <h2 class="text-xl font-semibold font-heading mb-6">ビルドツール・プラグイン</h2>
+      <p class="text-muted text-sm mb-4">ビルド時に使用され、出力の生成に関与するパッケージです。</p>
+      <div class="space-y-4">
+        {buildToolLibraries.map((lib) => (
+          <div class="rounded-xl border border-border bg-bg p-4">
+            <div class="flex items-baseline gap-2 flex-wrap">
+              <a href={lib.url} target="_blank" rel="noopener" class="font-semibold text-accent hover:underline">
+                {lib.name}
+              </a>
+              <span class="text-xs text-muted">{lib.version}</span>
+              <span class="ml-auto text-xs font-mono px-2 py-0.5 rounded-full bg-border text-muted">{lib.license}</span>
+            </div>
+            <p class="text-sm text-muted mt-1">{lib.copyright}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="mb-12">
+      <h2 class="text-xl font-semibold font-heading mb-6">フォント</h2>
+      <p class="text-muted text-sm mb-4">Google Fonts 経由で配信されるフォントです。</p>
+      <div class="space-y-4">
+        {fontLicenses.map((lib) => (
+          <div class="rounded-xl border border-border bg-bg p-4">
+            <div class="flex items-baseline gap-2 flex-wrap">
+              <a href={lib.url} target="_blank" rel="noopener" class="font-semibold text-accent hover:underline">
+                {lib.name}
+              </a>
+              <span class="ml-auto text-xs font-mono px-2 py-0.5 rounded-full bg-border text-muted">{lib.license}</span>
+            </div>
+            <p class="text-sm text-muted mt-1">{lib.copyright}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- ── License full texts ── -->
+
+    <hr class="border-border my-12" />
+
+    <h2 class="text-2xl font-bold font-heading mb-8">ライセンス全文</h2>
+
+    <section class="mb-10" id="mit">
+      <h3 class="text-lg font-semibold font-heading mb-3">MIT License</h3>
+      <p class="text-muted text-sm mb-3">three.js, React, React DOM, Astro, @astrojs/react, Tailwind CSS, Shiki, rehype-mermaid, Mermaid に適用</p>
+      <div class="rounded-xl border border-border bg-bg p-5 text-sm text-muted leading-relaxed font-mono whitespace-pre-wrap">MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</div>
+    </section>
+
+    <p class="text-muted text-sm mt-12">最終更新日: 2026年3月20日</p>
+  </div>
+</Layout>

@@ -1,0 +1,6 @@
+{
+  "enabledPlugins": {
+    "playwright@claude-plugins-official": true,
+    "commit-commands@claude-code-plugins": true
+  }
+}

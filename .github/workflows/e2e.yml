@@ -1,0 +1,63 @@
+name: E2E Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # Docker のビルド(apps/web/Dockerfile の node イメージ)と同じ版に揃える。package.json の範囲指定だとランナーにある別の版になる
+          node-version-file: .node-version
+          # ランナーに入っている古い版で済ませず、出ている最新を使う(セキュリティ修正の版をすぐ拾うため)
+          check-latest: true
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # ブラウザのビルドは OS の版ごとに違う。ランナーの Ubuntu が上がったときに古い版向けのビルドを戻さないよう、鍵に OS の版を入れる
+      - name: Detect OS version
+        id: os
+        run: echo "id=$(. /etc/os-release && echo "${ID}${VERSION_ID}")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ steps.os.outputs.id }}-pw-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: ${{ runner.os }}-${{ steps.os.outputs.id }}-pw-
+
+      - run: pnpm --filter @shingolab/web exec playwright install --with-deps
+
+      # テストはテスト用の記事で行う (ADR-0005)
+      - name: Use fixture content
+        run: scripts/use-fixture-content.sh
+
+      - name: Build site (production)
+        run: pnpm build
+
+      - name: Run e2e (against production preview)
+        run: pnpm --filter @shingolab/e2e test
+        env:
+          CI: "true"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: tests/e2e/playwright-report/
+          retention-days: 1 # 落ちた日に見られれば足りる(Actions の保存領域の無料枠を守る)

@@ -1,0 +1,490 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-accent: #6929ff;
+  --color-accent-hover: #5720cc;
+  /* 背景演出 (BackgroundCanvas) の 2 色目。アクセントと対になる暖色 */
+  --color-accent-2: #d6006c;
+  --color-gold: #c9772f;
+  --color-gold-hover: #a85f22;
+  --color-bg: #fafafa;
+  --color-text: #1a1a1a;
+  /* 補助テキスト (日付・要約・メタ情報) — light: #5a5a5a で AA 4.7:1 */
+  --color-muted: #5a5a5a;
+  --color-border: #e5e5e5;
+
+  --color-category-tech: #2563eb;
+  --color-category-tech-bg: #dbeafe;
+  --color-category-note: #059669;
+  --color-category-note-bg: #d1fae5;
+
+  --font-sans: var(--font-noto-sans-jp, "Noto Sans JP"), sans-serif;
+  --font-heading: var(--font-inter, "Inter"), sans-serif;
+  --font-mono: var(--font-jetbrains-mono, "JetBrains Mono"), monospace;
+  --font-serif: var(--font-fraunces, "Fraunces"), Georgia, serif;
+}
+
+.dark {
+  --color-accent: #a78bfa;
+  --color-accent-hover: #c4b5fd;
+  --color-accent-2: #f472b6;
+  --color-gold: #d99852;
+  --color-gold-hover: #e8ad6e;
+  --color-bg: #0a0a0a;
+  --color-text: #fafafa;
+  /* dark: #b3b3b3 で AA 7.0:1 on #0a0a0a */
+  --color-muted: #b3b3b3;
+  --color-border: #404040;
+  --color-category-tech: #93c5fd;
+  --color-category-tech-bg: #1e3a5f;
+  --color-category-note: #6ee7b7;
+  --color-category-note-bg: #064e3b;
+}
+
+/* ─── Focus ─── */
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  /* accent ボタン上などで outline が消えないようコントラスト境界を確保 */
+  box-shadow: 0 0 0 4px var(--color-bg);
+}
+
+/* ─── Category filter buttons (aria-pressed で見た目を決定) ─── */
+
+.category-filter[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: #fff;
+}
+.category-filter[aria-pressed="false"] {
+  background: var(--color-border);
+  color: var(--color-muted);
+}
+.category-filter[aria-pressed="false"]:hover {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  color: var(--color-accent);
+}
+
+/* ─── Motion ─── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─── Layout ─── */
+
+.site-shell,
+.page-shell {
+  width: 100%;
+  max-width: 56rem;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+
+.page-shell {
+  padding-block: 3rem;
+}
+
+/* 記事は背景演出を透かさない。本文の可読性を優先し、一枚の紙として敷く。
+   page-shell の padding 分まで広げるので、文字の位置は変わらない */
+.article-sheet {
+  background: var(--color-bg);
+  padding-inline: 1.5rem;
+  margin-inline: -1.5rem;
+  padding-block: 1.5rem;
+}
+
+/* ─── Blog prose ─── */
+
+.prose {
+  --tw-prose-body: var(--color-text);
+  --tw-prose-headings: var(--color-text);
+  --tw-prose-links: var(--color-accent);
+  --tw-prose-bold: var(--color-text);
+  --tw-prose-code: var(--color-text);
+  --tw-prose-quotes: color-mix(in srgb, var(--color-text) 80%, transparent);
+  --tw-prose-quote-borders: var(--color-accent);
+  --tw-prose-counters: color-mix(in srgb, var(--color-text) 50%, transparent);
+  --tw-prose-bullets: color-mix(in srgb, var(--color-text) 35%, transparent);
+  --tw-prose-hr: var(--color-border);
+  --tw-prose-th-borders: var(--color-border);
+  --tw-prose-td-borders: color-mix(in srgb, var(--color-border) 60%, transparent);
+  font-size: 1.0625rem;
+  line-height: 1.9;
+}
+
+/* Headings — clear hierarchy, breathing room */
+.prose :where(h2) {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.5rem;
+  margin-top: 3rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.prose :where(h3) {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.25rem;
+  margin-top: 2.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.prose :where(h4) {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.1rem;
+  margin-top: 1.75rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Paragraphs — generous spacing for rhythm */
+.prose :where(p) {
+  margin-top: 1.4em;
+  margin-bottom: 1.4em;
+}
+
+/* Links — subtle underline, not distracting */
+.prose :where(a) {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color 0.2s;
+}
+.prose :where(a:hover) {
+  text-decoration-color: var(--color-accent);
+}
+
+/* Code blocks — always dark, rounded */
+.prose :where(pre) {
+  position: relative;
+  font-size: 0.875rem;
+  line-height: 1.75;
+  margin-top: 1.75em;
+  margin-bottom: 1.75em;
+  padding: 1.25rem 1.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow-x: auto;
+  color: #e5e5e5;
+}
+
+/* Code block title (```ts title="app.ts") */
+.prose :where(pre[data-title]) {
+  padding-top: 2.75rem;
+}
+.prose :where(pre[data-title])::before {
+  content: attr(data-title);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 0.4rem 1.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Inline code — subtle, blends in */
+.prose :where(:not(pre) > code) {
+  font-size: 0.875em;
+  font-weight: 500;
+  padding: 0.15em 0.4em;
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-bg));
+}
+.prose :where(:not(pre) > code)::before,
+.prose :where(:not(pre) > code)::after {
+  content: none;
+}
+
+/* Blockquotes — accent left border + soft tint */
+.prose :where(blockquote) {
+  border-left-width: 3px;
+  border-left-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 4%, var(--color-bg));
+  border-radius: 0 0.5rem 0.5rem 0;
+  padding: 0.75em 1.25em;
+  margin-top: 1.75em;
+  margin-bottom: 1.75em;
+  font-style: normal;
+}
+.prose :where(blockquote p) {
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+/* ─── Callouts (GitHub / Obsidian 互換) ─── */
+.prose :where(.callout) {
+  display: block;
+  margin-top: 1.75em;
+  margin-bottom: 1.75em;
+  padding: 1rem 1.25rem;
+  border-radius: 0.5rem;
+  border: 1px solid
+    color-mix(in srgb, var(--callout-accent, var(--color-accent)) 25%, var(--color-border));
+  border-left: 3px solid var(--callout-accent, var(--color-accent));
+  background: color-mix(in srgb, var(--callout-accent, var(--color-accent)) 5%, var(--color-bg));
+  font-style: normal;
+}
+.dark .prose :where(.callout) {
+  background: color-mix(in srgb, var(--callout-accent, var(--color-accent)) 10%, var(--color-bg));
+  border-color: color-mix(
+    in srgb,
+    var(--callout-accent, var(--color-accent)) 35%,
+    var(--color-border)
+  );
+}
+
+.prose :where(.callout-title) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--callout-accent, var(--color-accent));
+  font-family: var(--font-heading);
+  line-height: 1.4;
+  margin: 0;
+}
+.prose :where(.callout-icon) {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+.prose :where(.callout-icon svg) {
+  width: 1.15em;
+  height: 1.15em;
+}
+.prose :where(.callout-title-text) {
+  flex: 1;
+}
+
+.prose :where(.callout-content > *:first-child) {
+  margin-top: 0;
+}
+.prose :where(.callout-content > *:last-child) {
+  margin-bottom: 0;
+}
+.prose :where(.callout-content p) {
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+.prose :where(aside.callout > .callout-content) {
+  margin-top: 0.5rem;
+}
+
+/* details/summary 折りたたみ */
+.prose :where(details.callout > summary) {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.prose :where(details.callout > summary::-webkit-details-marker) {
+  display: none;
+}
+.prose :where(details.callout > summary)::marker {
+  content: "";
+}
+.prose :where(.callout-chevron) {
+  display: inline-flex;
+  margin-left: auto;
+  transition: transform 0.15s ease;
+  color: var(--callout-accent, var(--color-accent));
+  opacity: 0.7;
+}
+.prose :where(.callout-chevron svg) {
+  width: 1.1em;
+  height: 1.1em;
+}
+.prose :where(details.callout[open] > summary .callout-chevron) {
+  transform: rotate(90deg);
+}
+.prose :where(details.callout > .callout-content) {
+  margin-top: 0.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prose :where(.callout-chevron) {
+    transition: none;
+  }
+}
+
+/* タイプ別アクセント色 (light) */
+.prose :where(.callout-note),
+.prose :where(.callout-info) {
+  --callout-accent: #2563eb;
+}
+.prose :where(.callout-tip) {
+  --callout-accent: #0d9488;
+}
+.prose :where(.callout-success) {
+  --callout-accent: #059669;
+}
+.prose :where(.callout-important) {
+  --callout-accent: #7c3aed;
+}
+.prose :where(.callout-warning) {
+  --callout-accent: #d97706;
+}
+.prose :where(.callout-caution),
+.prose :where(.callout-danger),
+.prose :where(.callout-failure) {
+  --callout-accent: #dc2626;
+}
+.prose :where(.callout-question) {
+  --callout-accent: #db2777;
+}
+.prose :where(.callout-example) {
+  --callout-accent: #6929ff;
+}
+.prose :where(.callout-quote) {
+  --callout-accent: #6b7280;
+}
+.prose :where(.callout-summary) {
+  --callout-accent: #0891b2;
+}
+
+/* タイプ別アクセント色 (dark) */
+.dark .prose :where(.callout-note),
+.dark .prose :where(.callout-info) {
+  --callout-accent: #60a5fa;
+}
+.dark .prose :where(.callout-tip) {
+  --callout-accent: #2dd4bf;
+}
+.dark .prose :where(.callout-success) {
+  --callout-accent: #34d399;
+}
+.dark .prose :where(.callout-important) {
+  --callout-accent: #a78bfa;
+}
+.dark .prose :where(.callout-warning) {
+  --callout-accent: #fbbf24;
+}
+.dark .prose :where(.callout-caution),
+.dark .prose :where(.callout-danger),
+.dark .prose :where(.callout-failure) {
+  --callout-accent: #f87171;
+}
+.dark .prose :where(.callout-question) {
+  --callout-accent: #f472b6;
+}
+.dark .prose :where(.callout-example) {
+  --callout-accent: #a78bfa;
+}
+.dark .prose :where(.callout-quote) {
+  --callout-accent: #9ca3af;
+}
+.dark .prose :where(.callout-summary) {
+  --callout-accent: #22d3ee;
+}
+
+/* Lists — tighter items, good nesting spacing */
+.prose :where(ul) {
+  list-style-type: disc;
+  margin-top: 1.25em;
+  margin-bottom: 1.25em;
+  padding-left: 1.5em;
+}
+.prose :where(ol) {
+  list-style-type: decimal;
+  margin-top: 1.25em;
+  margin-bottom: 1.25em;
+  padding-left: 1.5em;
+}
+.prose :where(li) {
+  margin-top: 0.35em;
+  margin-bottom: 0.35em;
+  display: list-item;
+}
+.prose :where(li > p) {
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+.prose :where(ul ul) {
+  list-style-type: circle;
+}
+.prose :where(ol ol) {
+  list-style-type: lower-alpha;
+}
+
+/* Task list (checkbox) */
+.prose :where(ul:has(input[type="checkbox"])) {
+  list-style: none;
+  padding-left: 0.25em;
+}
+
+/* HR — soft divider with generous vertical space */
+.prose :where(hr) {
+  border: none;
+  height: 1px;
+  background: var(--color-border);
+  margin-top: 3rem;
+  margin-bottom: 3rem;
+}
+
+/* Tables — bordered, striped rows */
+.prose :where(table) {
+  width: 100%;
+  font-size: 0.9375rem;
+  margin-top: 1.75em;
+  margin-bottom: 1.75em;
+  border-collapse: collapse;
+  border: 1px solid var(--color-border);
+}
+.prose :where(th) {
+  font-weight: 600;
+  padding: 0.6rem 1rem;
+  text-align: left;
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-text) 5%, var(--color-bg));
+}
+.prose :where(td) {
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--color-border);
+}
+.prose :where(tbody tr:nth-child(even)) {
+  background: color-mix(in srgb, var(--color-text) 2%, var(--color-bg));
+}
+
+/* Images — rounded corners */
+.prose :where(img) {
+  border-radius: 0.75rem;
+  margin-top: 2em;
+  margin-bottom: 2em;
+}
+
+/* Strong — slightly accent-tinted */
+.prose :where(strong) {
+  font-weight: 700;
+}
+
+/* Mermaid diagrams (rehype-mermaid img-svg <picture>) */
+.prose > picture {
+  display: block;
+  margin: 1.75em auto;
+  max-width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  background: var(--color-bg);
+}
+.prose > picture img {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}

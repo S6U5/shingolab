@@ -1,0 +1,14 @@
+---
+import { CATEGORIES, type CategoryId } from "../lib/categories";
+
+interface Props {
+  category: CategoryId;
+}
+
+const { category } = Astro.props;
+const { label, badgeClass } = CATEGORIES[category];
+---
+
+<span class:list={["text-xs font-semibold px-2 py-0.5 rounded-full", badgeClass]} data-testid="category-badge">
+  {label}
+</span>

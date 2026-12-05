@@ -1,0 +1,59 @@
+---
+// ホームの回廊を抜けて着くページ (制作物の一覧・ブログの一覧) の <head> に置く。
+// 回廊から着いたときだけ、一覧を奥から近づくように出す。仕様: docs/features/project-corridor.md
+// 最初の描画より前に印を付けたいので、Layout の head の slot に入れて使う:
+//   <CorridorArrival slot="head" />
+---
+
+<script is:inline>
+  (function () {
+    function arrive() {
+      try {
+        var how = sessionStorage.getItem("corridor-arrive");
+        if (!how) return;
+        sessionStorage.removeItem("corridor-arrive");
+        var root = document.documentElement;
+        // 写しが画面いっぱいになってから着いた。同じ絵がもう見えているので、何も動かさない
+        // (背景をゆっくり出す演出も止める)
+        if (how === "seamless") {
+          root.classList.add("corridor-seamless");
+          return;
+        }
+        root.classList.add("corridor-arriving");
+        // 演出の印は終わると外れるので、回廊から着いたこと自体は別に残す (E2E が読む)
+        root.dataset.corridorArrived = "true";
+        // 終わったら印を外す。main に transform を残さないため
+        setTimeout(function () { root.classList.remove("corridor-arriving"); }, 900);
+      } catch (e) {}
+    }
+    // ホームが動いているあいだに、このページが裏で先に組み立てられることがある (prerender)。
+    // その時点ではまだ印が無いので、実際に表示に切り替わったときに確かめる
+    if (document.prerendering) {
+      document.addEventListener("prerenderingchange", arrive, { once: true });
+    } else {
+      arrive();
+    }
+  })();
+</script>
+<style is:inline>
+  /* 回廊の写しですでに背景が見えていたときは、背景をゆっくり出し直さない */
+  html.corridor-seamless #site-bg {
+    animation: none;
+  }
+  @keyframes corridor-arrive {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes corridor-arrive-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  /* 回廊の速さを引き継いで、最初は速く、最後にゆっくり止まる */
+  html.corridor-arriving main {
+    transform-origin: 50% 35vh;
+    animation: corridor-arrive 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  html.corridor-arriving :is(header, footer) {
+    animation: corridor-arrive-fade 0.5s ease-out both;
+  }
+</style>

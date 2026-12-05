@@ -1,0 +1,17 @@
+---
+const year = new Date().getFullYear();
+---
+
+<footer class="border-t border-border">
+  <div class="site-shell py-6 text-center text-sm text-muted">
+    <a href="/" class="mb-3 inline-flex items-center gap-2 text-text" aria-label="ShingoLab トップ">
+      <img src="/favicon.svg" alt="" width="24" height="24" aria-hidden="true" class="rounded-sm" />
+      <span class="font-heading font-bold">ShingoLab</span>
+    </a>
+    <nav class="mb-2 flex justify-center gap-4" aria-label="フッターリンク">
+      <a href="/privacy/" class="hover:text-text transition-colors">プライバシーポリシー</a>
+      <a href="/licenses/" class="hover:text-text transition-colors">ライセンス</a>
+    </nav>
+    <p>&copy; {year} ShingoLab. All rights reserved.</p>
+  </div>
+</footer>

@@ -1,0 +1,730 @@
+---
+import { getCollection } from "astro:content";
+import CorridorArrival from "../components/CorridorArrival.astro";
+import ProjectCard from "../components/ProjectCard.astro";
+import { type CareerEntry, careerEntries } from "../data/career";
+import { now } from "../data/now";
+import { intro, offDuty, pursuits } from "../data/profile";
+import Layout from "../layouts/Layout.astro";
+import { assignProjectCodes } from "../lib/projects";
+
+const nowUpdatedLabel = new Date(now.updatedAt).toLocaleDateString("ja-JP", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+});
+
+const credentialsAcquired = [
+  { name: "AWS Certified Solutions Architect – Associate（SAA-C03）", date: "2026.08" },
+  { name: "AWS Certified Cloud Practitioner（CLF-C02）", date: "2026.03" },
+  { name: "基本情報技術者試験（FE）", date: "2025.08" },
+];
+const credentialsInProgress = [
+  "情報処理安全確保支援士（SC）",
+  "CISA（公認情報システム監査人）",
+  "AWS Certified Security – Specialty（SCS）",
+];
+
+const detailLabels: Array<[keyof NonNullable<CareerEntry["detail"]>, string]> = [
+  ["scale", "規模"],
+  ["role", "役割"],
+  ["decision", "判断"],
+  ["outcome", "成果"],
+];
+
+const allProjects = (await getCollection("projects")).filter(
+  (p) => import.meta.env.DEV || !p.data.draft,
+);
+const codeMap = assignProjectCodes(allProjects);
+const featured = allProjects
+  .filter((p) => p.data.featured)
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+
+<Layout
+  title="About - ShingoLab"
+  description="shingo（s6u5）の自己紹介、経歴、資格、取り組み、作ったもの。"
+  breadcrumbs={[{ name: "ホーム", url: "/" }, { name: "About" }]}
+  background={false}
+>
+  <CorridorArrival slot="head" />
+  <article class="about">
+    <!-- ─── 自己紹介の帯 ─────────────────────────────────────────────── -->
+    <section class="intro" aria-labelledby="about-title">
+      <div class="intro__main">
+        <span class="label">About</span>
+        <h1 id="about-title" class="intro__name">shingo</h1>
+        <p class="intro__meta">s6u5 · System Engineer · 神奈川</p>
+        <span class="intro__rule" aria-hidden="true"></span>
+        <div class="intro__text">
+          {intro.map((s) => <p>{s}</p>)}
+        </div>
+      </div>
+
+      <dl class="side">
+        <dt>Links</dt>
+        <dd>
+          <ul class="contact">
+            <li>
+              <a class="contact__link" href="https://github.com/s6u5" target="_blank" rel="noopener" aria-label="GitHub @s6u5">
+                <svg class="contact__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 0C5.37 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.6.111.82-.261.82-.577 0-.285-.01-1.04-.015-2.04-3.338.726-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.51 11.51 0 0 1 12 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222 0 1.606-.015 2.898-.015 3.293 0 .319.216.694.825.576C20.565 21.797 24 17.3 24 12 24 5.373 18.627 0 12 0z" />
+                </svg>
+                <span>@s6u5</span>
+              </a>
+            </li>
+            <li>
+              <a class="contact__link" href="https://x.com/EngiAspirantX" target="_blank" rel="noopener" aria-label="X @EngiAspirantX">
+                <svg class="contact__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77z" />
+                </svg>
+                <span>@EngiAspirantX</span>
+              </a>
+            </li>
+          </ul>
+        </dd>
+
+        {now.items.length > 0 && (
+          <>
+            <dt>Now</dt>
+            <dd>
+              <ul class="now">
+                {now.items.map((item) => <li>{item}</li>)}
+              </ul>
+              <span class="now__updated">最終更新: {nowUpdatedLabel}</span>
+            </dd>
+          </>
+        )}
+        <dt>Off-duty</dt>
+        <dd>
+          <ul class="chips">
+            {offDuty.map((label) => <li><span class="chip">{label}</span></li>)}
+          </ul>
+        </dd>
+      </dl>
+    </section>
+
+    <!-- ─── CAREER ───────────────────────────────────────────────────── -->
+    <section id="career" class="sec" aria-labelledby="career-title">
+      <div class="sec__head">
+        <span class="label">Career</span>
+        <h2 id="career-title" class="sec__title">経歴</h2>
+        <span class="sec__meta">2021 — 現在</span>
+      </div>
+      <ol class="trajectory">
+        {careerEntries.map((entry, i) => (
+          <li class:list={["trajectory__row", entry.isCurrent && "is-current"]} id={`career-${i}`}>
+            <span class="trajectory__period">{entry.period}</span>
+            <span class="trajectory__node" aria-hidden="true">
+              {entry.isCurrent ? <span class="trajectory__pulse" /> : null}
+            </span>
+            <div class="trajectory__body">
+              {entry.detail ? (
+                <details class="trajectory__details" open={entry.isCurrent}>
+                  <summary class="trajectory__summary">
+                    <span class="trajectory__heading">
+                      <span class="trajectory__title">{entry.title}</span>
+                      {entry.organization && <span class="trajectory__org">{entry.organization}</span>}
+                      {entry.isCurrent && <span class="trajectory__badge">Now</span>}
+                      <span class="trajectory__toggle" aria-hidden="true"></span>
+                    </span>
+                    <span class="trajectory__desc">{entry.description}</span>
+                  </summary>
+                  <dl class="trajectory__detail">
+                    {detailLabels.map(([key, label]) =>
+                      entry.detail?.[key] ? (
+                        <>
+                          <dt>{label}</dt>
+                          <dd>{entry.detail[key]}</dd>
+                        </>
+                      ) : null,
+                    )}
+                  </dl>
+                </details>
+              ) : (
+                <>
+                  <span class="trajectory__heading">
+                    <span class="trajectory__title">{entry.title}</span>
+                    {entry.organization && <span class="trajectory__org">{entry.organization}</span>}
+                    {entry.isCurrent && <span class="trajectory__badge">Now</span>}
+                  </span>
+                  <span class="trajectory__desc">{entry.description}</span>
+                </>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <!-- ─── CREDENTIALS ──────────────────────────────────────────────── -->
+    <section id="credentials" class="sec" aria-labelledby="credentials-title">
+      <div class="sec__head">
+        <span class="label">Credentials</span>
+        <h2 id="credentials-title" class="sec__title">資格・試験</h2>
+        <span class="sec__meta">取得 {credentialsAcquired.length} · 挑戦中 {credentialsInProgress.length}</span>
+      </div>
+      <div class="cred">
+        <div class="cred__col">
+          <h3 class="cred__head">取得済み</h3>
+          <dl class="cred__list">
+            {credentialsAcquired.map((c) => (
+              <>
+                <dt>{c.date}</dt>
+                <dd>{c.name}</dd>
+              </>
+            ))}
+          </dl>
+        </div>
+        <div class="cred__col">
+          <h3 class="cred__head">挑戦中</h3>
+          <ul class="cred__progress">
+            {credentialsInProgress.map((c) => <li>{c}</li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── PURSUITS ─────────────────────────────────────────────────── -->
+    <section id="pursuits" class="sec" aria-labelledby="pursuits-title">
+      <div class="sec__head">
+        <span class="label">Pursuits</span>
+        <h2 id="pursuits-title" class="sec__title">取り組み</h2>
+      </div>
+      <ol class="pursuits">
+        {pursuits.map((p, i) => (
+          <li class="pursuits__item">
+            <span class="pursuits__num">{String(i + 1).padStart(2, "0")}</span>
+            <span class="pursuits__title">{p.title}</span>
+            <p class="pursuits__desc">{p.desc}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <!-- ─── WORKS ────────────────────────────────────────────────────── -->
+    <section id="works" class="sec sec--last" aria-labelledby="works-title">
+      <div class="sec__head">
+        <span class="label">Works</span>
+        <h2 id="works-title" class="sec__title">作ったもの</h2>
+        <a class="sec__meta sec__link" href="/projects/">すべて見る →</a>
+      </div>
+      <div class="works">
+        {featured.length === 0 ? (
+          <p class="muted">公開できるものを準備中です。</p>
+        ) : (
+          <div class="works__grid">
+            {featured.map((project) => (
+              <ProjectCard project={project} code={codeMap.get(project.id) ?? "PRJ-000"} />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+
+  </article>
+</Layout>
+
+<script is:inline>
+  // 印刷(PDF)のときは経歴を全部開く
+  window.addEventListener("beforeprint", () => {
+    document.querySelectorAll(".trajectory__details").forEach((d) => d.setAttribute("open", ""));
+  });
+</script>
+
+<style>
+  .about {
+    --rule: color-mix(in srgb, var(--color-text) 18%, transparent);
+    --rule-soft: color-mix(in srgb, var(--color-text) 8%, transparent);
+    --ink-soft: color-mix(in srgb, var(--color-text) 65%, transparent);
+    --ink-body: color-mix(in srgb, var(--color-text) 84%, transparent);
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+  @media (min-width: 768px) {
+    .about { padding: 3.5rem 2.5rem 5rem; }
+  }
+
+  .label {
+    font-family: var(--font-heading);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+  .muted { color: var(--ink-soft); }
+
+  /* ─── 自己紹介の帯 ─────────────────────────────────────────────── */
+  .intro {
+    display: grid;
+    gap: 2.5rem;
+    padding-bottom: 3rem;
+  }
+  @media (min-width: 900px) {
+    .intro {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+      gap: 3.5rem;
+      align-items: start;
+    }
+  }
+  .intro__main {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .intro__name {
+    font-family: var(--font-heading);
+    font-size: clamp(2.75rem, 6vw, 3.5rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    margin: 0;
+  }
+  .intro__meta {
+    font-family: var(--font-heading);
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    margin: -0.25rem 0 0;
+  }
+  .intro__rule {
+    display: block;
+    width: 3rem;
+    height: 2px;
+    background: var(--color-gold);
+    margin-top: 0.25rem;
+  }
+  .intro__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    max-width: 34em;
+  }
+  .intro__text p {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 2;
+    color: var(--ink-body);
+  }
+
+  .side {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.9rem 1.25rem;
+    align-content: start;
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.7;
+  }
+  @media (min-width: 900px) {
+    .side {
+      border-left: 1px solid var(--rule-soft);
+      padding-left: 1.75rem;
+      margin-top: 0.75rem;
+    }
+  }
+  .side dt {
+    font-family: var(--font-heading);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding-top: 0.3rem;
+  }
+  .side dd { margin: 0; }
+
+  .contact {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .contact__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--color-text);
+    text-decoration: none;
+    min-height: 1.75rem;
+    transition: color 0.2s ease;
+  }
+  .contact__link:hover { color: var(--color-accent); }
+  .contact__icon { width: 1rem; height: 1rem; flex: none; }
+
+  .now {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .now li { position: relative; padding-left: 0.9rem; }
+  .now li::before { content: ""; position: absolute; left: 0; top: 0.75em; width: 0.35rem; height: 1px; background: var(--ink-soft); }
+  .now__updated {
+    display: block;
+    margin-top: 0.5rem;
+    font-family: var(--font-heading);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    color: var(--ink-body);
+    text-decoration: none;
+    min-height: 1.9rem;
+  }
+
+  /* ─── 節: 左ラベル、右に中身 ────────────────────────────────────── */
+  .sec {
+    display: grid;
+    gap: 1.25rem;
+    padding: 2.75rem 0;
+    border-top: 1px solid var(--rule-soft);
+  }
+  @media (min-width: 900px) {
+    .sec {
+      grid-template-columns: 12.5rem minmax(0, 1fr);
+      gap: 3rem;
+      padding: 3.25rem 0;
+    }
+  }
+  .sec--last { padding-bottom: 1rem; }
+  .sec__head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+  .sec__title {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    margin: 0;
+  }
+  .sec__meta {
+    font-family: var(--font-heading);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .sec__link { color: var(--color-accent); text-decoration: none; }
+  .sec__link:hover { text-decoration: underline; }
+
+  /* ─── CAREER: 縦の軸線と結節点 ─────────────────────────────────── */
+  .trajectory {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    position: relative;
+  }
+  .trajectory::before {
+    content: "";
+    position: absolute;
+    top: 2.1rem;
+    bottom: 2.1rem;
+    left: calc(9rem + 1.5rem + 0.8rem);
+    width: 1px;
+    background: var(--rule);
+  }
+  @media (max-width: 640px) {
+    .trajectory::before {
+      left: 0.8rem;
+      top: 1.6rem;
+      bottom: 1.6rem;
+    }
+  }
+  .trajectory__row {
+    display: grid;
+    grid-template-columns: 9rem 1.6rem 1fr;
+    column-gap: 1.5rem;
+    padding-block: 1.75rem;
+    align-items: start;
+  }
+  .trajectory__row:first-child { padding-top: 0.25rem; }
+  .trajectory__row + .trajectory__row {
+    border-top: 1px solid var(--rule-soft);
+  }
+  @media (max-width: 640px) {
+    .trajectory__row {
+      grid-template-columns: 1.6rem 1fr;
+      grid-template-areas: "node period" "node body";
+      column-gap: 1rem;
+      row-gap: 0.5rem;
+      padding-block: 1.5rem;
+    }
+    .trajectory__period { grid-area: period; }
+    .trajectory__node { grid-area: node; }
+    .trajectory__body { grid-area: body; }
+  }
+  .trajectory__period {
+    font-family: var(--font-heading);
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: color-mix(in srgb, var(--color-text) 90%, transparent);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    padding-top: 0.4rem;
+  }
+  @media (max-width: 640px) {
+    .trajectory__period { text-align: left; padding-top: 0.2rem; }
+  }
+  .trajectory__node {
+    position: relative;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--rule);
+    background: var(--color-bg);
+    margin-top: 0.4rem;
+    z-index: 1;
+    justify-self: center;
+  }
+  .trajectory__row.is-current .trajectory__node {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 14%, transparent);
+  }
+  .trajectory__pulse {
+    position: absolute;
+    inset: -10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--color-accent);
+    opacity: 0;
+    animation: trajectory-pulse 2.6s ease-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .trajectory__pulse { animation: none; }
+  }
+  .trajectory__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 0.75rem;
+  }
+  .trajectory__title {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 1.35rem;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    color: var(--color-text);
+  }
+  .trajectory__org {
+    font-family: var(--font-heading);
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    letter-spacing: 0.02em;
+    position: relative;
+    padding-left: 0.85rem;
+  }
+  .trajectory__org::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 0.5rem;
+    height: 1px;
+    background: color-mix(in srgb, var(--color-text) 40%, transparent);
+  }
+  .trajectory__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.6rem;
+    font-family: var(--font-heading);
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+    border-radius: 999px;
+  }
+  .trajectory__desc {
+    display: block;
+    margin: 0.6rem 0 0;
+    font-size: 0.95rem;
+    line-height: 1.85;
+    color: var(--ink-body);
+  }
+
+  /* 開閉: summary のマーカーは消し、見出しの右に「詳しく / 閉じる」を出す */
+  .trajectory__summary {
+    list-style: none;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  .trajectory__summary::-webkit-details-marker { display: none; }
+  .trajectory__summary:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 6px;
+  }
+  .trajectory__toggle {
+    margin-left: auto;
+    font-family: var(--font-heading);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+    white-space: nowrap;
+  }
+  .trajectory__toggle::before { content: "▸ 詳しく"; }
+  .trajectory__details[open] .trajectory__toggle::before { content: "▾ 閉じる"; }
+  .trajectory__detail {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+    margin: 1rem 0 0;
+    padding: 1rem 1.15rem;
+    font-size: 0.85rem;
+    line-height: 1.75;
+    background: color-mix(in srgb, var(--color-text) 4%, transparent);
+    border-radius: 10px;
+  }
+  .trajectory__detail dt {
+    font-family: var(--font-heading);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding-top: 0.2rem;
+  }
+  .trajectory__detail dd { margin: 0; color: var(--ink-body); }
+
+  /* ─── CREDENTIALS ──────────────────────────────────────────────── */
+  .cred {
+    display: grid;
+    gap: 2rem 2.5rem;
+  }
+  @media (min-width: 720px) {
+    .cred { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cred__col + .cred__col { border-left: 1px solid var(--rule-soft); padding-left: 2.5rem; }
+  }
+  .cred__col { display: flex; flex-direction: column; gap: 0.9rem; }
+  .cred__head {
+    margin: 0;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--font-heading);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .cred__list {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0.55rem 1rem;
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.7;
+  }
+  .cred__list dt {
+    font-family: var(--font-heading);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+    padding-top: 0.15rem;
+  }
+  .cred__list dd { margin: 0; color: var(--ink-body); }
+  .cred__progress {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--ink-body);
+  }
+
+  /* ─── PURSUITS ─────────────────────────────────────────────────── */
+  .pursuits {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.5rem;
+  }
+  @media (min-width: 720px) {
+    .pursuits { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+    .pursuits__item + .pursuits__item { border-left: 1px solid var(--rule-soft); padding-left: 1.5rem; }
+    .pursuits__item { padding-right: 1.5rem; }
+  }
+  .pursuits__item { display: flex; flex-direction: column; gap: 0.6rem; }
+  .pursuits__num {
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    color: var(--color-gold);
+    font-variant-numeric: tabular-nums;
+  }
+  .pursuits__title {
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+    color: var(--color-text);
+  }
+  .pursuits__desc {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.8;
+    color: var(--ink-body);
+  }
+
+  /* ─── WORKS ────────────────────────────────────────────────────── */
+  .works__grid {
+    display: grid;
+    gap: 1.5rem;
+  }
+  @media (min-width: 720px) {
+    .works__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @keyframes trajectory-pulse {
+    0% { transform: scale(0.6); opacity: 0.7; }
+    80% { transform: scale(1.6); opacity: 0; }
+    100% { transform: scale(1.6); opacity: 0; }
+  }
+
+  @media print {
+    .trajectory__toggle { display: none; }
+    .trajectory__pulse { animation: none; }
+  }
+</style>

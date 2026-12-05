@@ -1,0 +1,74 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+.astro/
+
+# environment variables
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+
+# editor
+*.swp
+*.swo
+*~
+
+# Obsidian
+**/.obsidian/workspace.json
+**/.obsidian/workspace-mobile.json
+**/.obsidian/*-plugins.json
+**/.obsidian/plugins/recent-files-obsidian/data.json
+**/.obsidian/plugins/obsidian-git/data.json
+**/.obsidian/appearance.json
+**/.obsidian/icons/
+.trash/
+
+# debug
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+tailwindcss-*.log
+
+# turbo
+.turbo/
+
+# playwright
+playwright-report/
+test-results/
+.playwright-mcp/
+
+# editor/session backups (e.g., astro.config.mjs.bak)
+*.bak
+
+# manual screenshot artifacts from debugging sessions
+/test-*.png
+/home-*.png
+/blog-*.png
+/mermaid-*.png
+/mobile-*.png
+/about-*.png
+/callouts-*.png
+/topic-*.png
+
+# debug artifacts (screenshots, scratch files) — 以降の root スクショはここへ
+/.scratch/
+
+# Python
+.venv/
+
+# misc
+*.pem
+*.tsbuildinfo
+*.zip
+.claude/worktrees/
+
+# 記事は非公開のリポジトリ shingolab-content にある。手元ではここに clone して置く (ADR-0005)
+apps/web/src/content/

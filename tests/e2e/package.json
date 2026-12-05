@@ -1,0 +1,17 @@
+{
+  "name": "@shingolab/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@typescript-eslint/parser": "8.72.2",
+    "eslint": "10.14.0",
+    "eslint-plugin-playwright": "2.12.2",
+    "typescript": "5.9.3"
+  }
+}

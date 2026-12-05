@@ -1,0 +1,584 @@
+---
+---
+
+<script>
+  function setupMermaidZoom() {
+    document.querySelectorAll(".prose > picture").forEach((picture) => {
+      if (picture.parentElement?.classList.contains("mermaid-zoom")) return;
+
+      // Decode SVG data URI to inline SVG for crisp zoom
+      function decodeSvgDataUri(uri: string | null): string | null {
+        if (!uri) return null;
+        const prefix = "data:image/svg+xml,";
+        if (!uri.startsWith(prefix)) return null;
+        return decodeURIComponent(uri.substring(prefix.length));
+      }
+
+      // rehype-mermaid 由来の SVG 文字列 (ビルド時生成・信頼できる入力) を DOMParser で
+      // 安全にパースして要素として挿入する。innerHTML を避ける CSP 親和的な実装。
+      function parseSvgMarkup(markup: string): SVGElement | null {
+        const doc = new DOMParser().parseFromString(markup, "image/svg+xml");
+        const root = doc.documentElement;
+        if (!root || root.nodeName.toLowerCase() === "parsererror") return null;
+        return document.importNode(root, true) as unknown as SVGElement;
+      }
+
+      const darkSource = picture.querySelector("source[media]");
+      const img = picture.querySelector("img");
+      const darkSvgMarkup = decodeSvgDataUri(darkSource?.getAttribute("srcset") ?? null);
+      const lightSvgMarkup = decodeSvgDataUri(img?.getAttribute("src") ?? null);
+
+      // Wrap picture in zoom container
+      const wrapper = document.createElement("div");
+      wrapper.className = "mermaid-zoom";
+      // a11y: container を focusable にし、role=img + 説明的 label を付与
+      wrapper.setAttribute("role", "img");
+      wrapper.setAttribute("aria-label", "ダイアグラム（ダブルクリック・矢印キー・+/- でズーム / パン）");
+      wrapper.setAttribute("tabindex", "0");
+
+      picture.parentElement!.insertBefore(wrapper, picture);
+      wrapper.appendChild(picture);
+
+      // Build inline SVG canvas if decoding succeeded
+      let canvas: HTMLElement | null = null;
+      if (lightSvgMarkup || darkSvgMarkup) {
+        canvas = document.createElement("div");
+        canvas.className = "mermaid-zoom-canvas";
+
+        const lightDiv = document.createElement("div");
+        lightDiv.className = "mermaid-zoom-svg mermaid-zoom-svg--light";
+        if (lightSvgMarkup) {
+          const lightSvg = parseSvgMarkup(lightSvgMarkup);
+          if (lightSvg) lightDiv.appendChild(lightSvg);
+        }
+
+        const darkDiv = document.createElement("div");
+        darkDiv.className = "mermaid-zoom-svg mermaid-zoom-svg--dark";
+        if (darkSvgMarkup) {
+          const darkSvg = parseSvgMarkup(darkSvgMarkup);
+          if (darkSvg) darkDiv.appendChild(darkSvg);
+        }
+
+        // Make inline SVGs responsive (keep IDs intact for internal CSS)
+        [lightDiv, darkDiv].forEach((div) => {
+          const svg = div.querySelector("svg");
+          if (svg) {
+            svg.style.width = "100%";
+            svg.style.height = "auto";
+            svg.style.maxWidth = "none";
+            svg.style.display = "block";
+            // SVG 自体は装飾扱い、wrapper の aria-label を優先
+            svg.setAttribute("aria-hidden", "true");
+            svg.setAttribute("focusable", "false");
+          }
+        });
+
+        canvas.appendChild(lightDiv);
+        canvas.appendChild(darkDiv);
+        wrapper.insertBefore(canvas, picture);
+
+        // Hide original picture (kept as no-JS fallback)
+        (picture as HTMLElement).style.display = "none";
+
+        // Sync theme for inline SVGs
+        function syncTheme() {
+          const isDark = document.documentElement.classList.contains("dark");
+          lightDiv.style.display = isDark ? "none" : "block";
+          darkDiv.style.display = isDark ? "block" : "none";
+        }
+        syncTheme();
+
+        const themeObserver = new MutationObserver(syncTheme);
+        themeObserver.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ["class"],
+        });
+      }
+
+      // Collect inline SVGs and original viewBoxes for viewBox-based zoom
+      const svgPairs: { svg: SVGSVGElement; origVb: { x: number; y: number; w: number; h: number } }[] = [];
+      if (canvas) {
+        canvas.querySelectorAll<SVGSVGElement>("svg[viewBox]").forEach((svg) => {
+          const b = svg.viewBox.baseVal;
+          svgPairs.push({ svg, origVb: { x: b.x, y: b.y, w: b.width, h: b.height } });
+        });
+      }
+      const useViewBox = svgPairs.length > 0;
+      const zoomTarget = (canvas ?? picture) as HTMLElement;
+
+      // Hint overlay
+      const hint = document.createElement("div");
+      hint.className = "mermaid-zoom-hint";
+      hint.setAttribute("aria-hidden", "true");
+      hint.textContent = "ダブルクリック または + キーで拡大";
+      wrapper.appendChild(hint);
+
+      // Toolbar
+      const toolbar = document.createElement("div");
+      toolbar.className = "mermaid-zoom-toolbar";
+      toolbar.setAttribute("role", "toolbar");
+      toolbar.setAttribute("aria-label", "図の操作");
+
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      function addBtn(action: string, label: string, paths: { tag: string; attrs: Record<string, string> }[]) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "mermaid-zoom-btn";
+        b.setAttribute("data-action", action);
+        b.setAttribute("aria-label", label);
+        const svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("width", "14");
+        svg.setAttribute("height", "14");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "2.5");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("aria-hidden", "true");
+        for (const p of paths) {
+          const el = document.createElementNS(SVG_NS, p.tag);
+          for (const [k, v] of Object.entries(p.attrs)) el.setAttribute(k, v);
+          svg.appendChild(el);
+        }
+        b.appendChild(svg);
+        toolbar.appendChild(b);
+      }
+      addBtn("zoom-in", "拡大", [
+        { tag: "line", attrs: { x1: "12", y1: "5", x2: "12", y2: "19" } },
+        { tag: "line", attrs: { x1: "5", y1: "12", x2: "19", y2: "12" } },
+      ]);
+      addBtn("zoom-out", "縮小", [
+        { tag: "line", attrs: { x1: "5", y1: "12", x2: "19", y2: "12" } },
+      ]);
+      addBtn("reset", "リセット", [
+        { tag: "path", attrs: { d: "M3 12a9 9 0 1 1 3 6.7" } },
+        { tag: "polyline", attrs: { points: "3 17 3 12 8 12" } },
+      ]);
+      wrapper.appendChild(toolbar);
+
+      // State
+      let scale = 1;
+      let tx = 0;
+      let ty = 0;
+      let isPanning = false;
+      let isPinching = false;
+      let startX = 0;
+      let startY = 0;
+      let startTx = 0;
+      let startTy = 0;
+
+      const MIN_SCALE = 1;
+      const MAX_SCALE = 5;
+
+      function applyTransform() {
+        if (useViewBox) {
+          const cw = wrapper.clientWidth - 32;
+          svgPairs.forEach(({ svg, origVb }) => {
+            const vbW = origVb.w / scale;
+            const vbH = origVb.h / scale;
+            const factor = origVb.w / (scale * cw);
+            const vbX = origVb.x + (origVb.w - vbW) / 2 - tx * factor;
+            const vbY = origVb.y + (origVb.h - vbH) / 2 - ty * factor;
+            svg.setAttribute("viewBox", `${vbX} ${vbY} ${vbW} ${vbH}`);
+          });
+        } else {
+          zoomTarget.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+          zoomTarget.style.transformOrigin = "center center";
+        }
+        wrapper.classList.toggle("mermaid-zoom--zoomed", scale > 1);
+      }
+
+      function clampTranslate() {
+        const rect = wrapper.getBoundingClientRect();
+        const maxTx = ((scale - 1) * rect.width) / 2;
+        const maxTy = ((scale - 1) * rect.height) / 2;
+        tx = Math.max(-maxTx, Math.min(maxTx, tx));
+        ty = Math.max(-maxTy, Math.min(maxTy, ty));
+      }
+
+      let animFrameId = 0;
+      function animateTo(targetScale: number, targetTx: number, targetTy: number) {
+        if (!useViewBox) {
+          wrapper.classList.add("mermaid-zoom--animate");
+          scale = targetScale;
+          tx = targetTx;
+          ty = targetTy;
+          applyTransform();
+          return;
+        }
+        cancelAnimationFrame(animFrameId);
+        const fromScale = scale;
+        const fromTx = tx;
+        const fromTy = ty;
+        const start = performance.now();
+        function step(now: number) {
+          const t = Math.min((now - start) / 250, 1);
+          const ease = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+          scale = fromScale + (targetScale - fromScale) * ease;
+          tx = fromTx + (targetTx - fromTx) * ease;
+          ty = fromTy + (targetTy - fromTy) * ease;
+          applyTransform();
+          if (t < 1) animFrameId = requestAnimationFrame(step);
+        }
+        animFrameId = requestAnimationFrame(step);
+      }
+
+      function zoomTo(newScale: number, cx: number, cy: number, animate = true) {
+        const rect = wrapper.getBoundingClientRect();
+        const ox = cx - rect.left - rect.width / 2;
+        const oy = cy - rect.top - rect.height / 2;
+        const ratio = newScale / scale;
+        const targetTx = ox - ratio * (ox - tx);
+        const targetTy = oy - ratio * (oy - ty);
+        const maxTxVal = ((newScale - 1) * rect.width) / 2;
+        const maxTyVal = ((newScale - 1) * rect.height) / 2;
+        const clampedTx = Math.max(-maxTxVal, Math.min(maxTxVal, targetTx));
+        const clampedTy = Math.max(-maxTyVal, Math.min(maxTyVal, targetTy));
+
+        if (animate) {
+          animateTo(newScale, clampedTx, clampedTy);
+        } else {
+          scale = newScale;
+          tx = clampedTx;
+          ty = clampedTy;
+          wrapper.classList.remove("mermaid-zoom--animate");
+          applyTransform();
+        }
+      }
+
+      function zoomFromCenter(newScale: number, animate = true) {
+        const rect = wrapper.getBoundingClientRect();
+        zoomTo(newScale, rect.left + rect.width / 2, rect.top + rect.height / 2, animate);
+      }
+
+      function reset(animate = true) {
+        if (animate) {
+          animateTo(1, 0, 0);
+        } else {
+          scale = 1;
+          tx = 0;
+          ty = 0;
+          wrapper.classList.remove("mermaid-zoom--animate");
+          applyTransform();
+        }
+      }
+
+      // Double-click to toggle zoom
+      wrapper.addEventListener("dblclick", (e: MouseEvent) => {
+        e.preventDefault();
+        if (scale > 1) reset();
+        else zoomTo(1.8, e.clientX, e.clientY);
+      });
+
+      // Keyboard: +/-/0 でズーム、矢印キーでパン
+      wrapper.addEventListener("keydown", (e: KeyboardEvent) => {
+        const PAN_STEP = 30;
+        switch (e.key) {
+          case "+":
+          case "=":
+            e.preventDefault();
+            zoomFromCenter(Math.min(MAX_SCALE, scale * 1.25));
+            break;
+          case "-":
+          case "_":
+            e.preventDefault();
+            if (scale / 1.25 <= 1.05) reset();
+            else zoomFromCenter(Math.max(MIN_SCALE, scale / 1.25));
+            break;
+          case "0":
+            e.preventDefault();
+            reset();
+            break;
+          case "ArrowUp":
+            if (scale > 1) { e.preventDefault(); ty += PAN_STEP; clampTranslate(); applyTransform(); }
+            break;
+          case "ArrowDown":
+            if (scale > 1) { e.preventDefault(); ty -= PAN_STEP; clampTranslate(); applyTransform(); }
+            break;
+          case "ArrowLeft":
+            if (scale > 1) { e.preventDefault(); tx += PAN_STEP; clampTranslate(); applyTransform(); }
+            break;
+          case "ArrowRight":
+            if (scale > 1) { e.preventDefault(); tx -= PAN_STEP; clampTranslate(); applyTransform(); }
+            break;
+        }
+      });
+
+      // Pointer events for panning
+      wrapper.addEventListener("pointerdown", (e: PointerEvent) => {
+        if (e.button !== 0 || isPinching || scale <= 1) return;
+        isPanning = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        startTx = tx;
+        startTy = ty;
+        wrapper.classList.add("mermaid-zoom--panning");
+        wrapper.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+
+      wrapper.addEventListener("pointermove", (e: PointerEvent) => {
+        if (isPinching || !isPanning) return;
+        tx = startTx + (e.clientX - startX);
+        ty = startTy + (e.clientY - startY);
+        clampTranslate();
+        applyTransform();
+      });
+
+      const endPan = (e: PointerEvent) => {
+        if (!isPanning) return;
+        isPanning = false;
+        wrapper.classList.remove("mermaid-zoom--panning");
+        wrapper.releasePointerCapture(e.pointerId);
+      };
+      wrapper.addEventListener("pointerup", endPan);
+      wrapper.addEventListener("pointercancel", endPan);
+
+      // Wheel zoom — only when already zoomed in
+      wrapper.addEventListener(
+        "wheel",
+        (e: WheelEvent) => {
+          if (scale <= 1) return;
+          e.preventDefault();
+          const factor = 1 + Math.min(Math.abs(e.deltaY), 50) * 0.005;
+          const newScale = e.deltaY < 0
+            ? Math.min(MAX_SCALE, scale * factor)
+            : Math.max(MIN_SCALE, scale / factor);
+          if (newScale !== scale) zoomTo(newScale, e.clientX, e.clientY, false);
+        },
+        { passive: false },
+      );
+
+      // Touch pinch-to-zoom
+      let lastPinchDist = 0;
+      let lastPinchMidX = 0;
+      let lastPinchMidY = 0;
+
+      wrapper.addEventListener(
+        "touchstart",
+        (e: TouchEvent) => {
+          if (e.touches.length !== 2) return;
+          const t0 = e.touches[0];
+          const t1 = e.touches[1];
+          if (!t0 || !t1) return;
+          isPinching = true;
+          if (isPanning) {
+            isPanning = false;
+            wrapper.classList.remove("mermaid-zoom--panning");
+          }
+          const dx = t1.clientX - t0.clientX;
+          const dy = t1.clientY - t0.clientY;
+          lastPinchDist = Math.hypot(dx, dy);
+          lastPinchMidX = (t0.clientX + t1.clientX) / 2;
+          lastPinchMidY = (t0.clientY + t1.clientY) / 2;
+        },
+        { passive: true },
+      );
+
+      wrapper.addEventListener(
+        "touchmove",
+        (e: TouchEvent) => {
+          if (e.touches.length !== 2) return;
+          const t0 = e.touches[0];
+          const t1 = e.touches[1];
+          if (!t0 || !t1) return;
+          e.preventDefault();
+          const dx = t1.clientX - t0.clientX;
+          const dy = t1.clientY - t0.clientY;
+          const dist = Math.hypot(dx, dy);
+          const midX = (t0.clientX + t1.clientX) / 2;
+          const midY = (t0.clientY + t1.clientY) / 2;
+
+          if (lastPinchDist > 0) {
+            tx += midX - lastPinchMidX;
+            ty += midY - lastPinchMidY;
+            const ratio = dist / lastPinchDist;
+            const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale * ratio));
+            zoomTo(newScale, midX, midY, false);
+          }
+          lastPinchDist = dist;
+          lastPinchMidX = midX;
+          lastPinchMidY = midY;
+        },
+        { passive: false },
+      );
+
+      wrapper.addEventListener(
+        "touchend",
+        (e: TouchEvent) => {
+          if (e.touches.length < 2) isPinching = false;
+          lastPinchDist = 0;
+        },
+        { passive: true },
+      );
+
+      // Toolbar buttons
+      toolbar.addEventListener("click", (e: MouseEvent) => {
+        const target = e.target as HTMLElement | null;
+        const btn = target?.closest<HTMLButtonElement>("[data-action]");
+        if (!btn) return;
+        switch (btn.dataset.action) {
+          case "zoom-in":
+            zoomFromCenter(Math.min(MAX_SCALE, scale * 1.2));
+            break;
+          case "zoom-out":
+            if (scale / 1.2 <= 1.05) reset();
+            else zoomFromCenter(Math.max(MIN_SCALE, scale / 1.2));
+            break;
+          case "reset":
+            reset();
+            break;
+        }
+      });
+    });
+  }
+
+  setupMermaidZoom();
+</script>
+
+<style is:global>
+  .mermaid-zoom {
+    position: relative;
+    display: block;
+    margin: 1.75em auto;
+    max-width: 100%;
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    padding: 1rem;
+    background: var(--color-bg);
+    overflow: hidden;
+    cursor: zoom-in;
+    touch-action: none;
+  }
+
+  .mermaid-zoom > picture {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    will-change: transform;
+    transform-origin: center center;
+  }
+
+  .mermaid-zoom > picture img {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    height: auto;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .mermaid-zoom-canvas {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+  }
+
+  .mermaid-zoom-canvas svg {
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .mermaid-zoom--zoomed {
+    cursor: grab;
+  }
+
+  .mermaid-zoom--panning {
+    cursor: grabbing;
+  }
+
+  .mermaid-zoom--animate > picture,
+  .mermaid-zoom--animate > .mermaid-zoom-canvas {
+    transition: transform 0.25s ease;
+  }
+
+  .mermaid-zoom-hint {
+    position: absolute;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.375rem 0.75rem;
+    border-radius: 0.375rem;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .mermaid-zoom:hover .mermaid-zoom-hint,
+  .mermaid-zoom:focus-visible .mermaid-zoom-hint {
+    opacity: 1;
+  }
+
+  .mermaid-zoom--zoomed .mermaid-zoom-hint {
+    display: none;
+  }
+
+  @media (hover: none) {
+    .mermaid-zoom-hint {
+      opacity: 1;
+      animation: mermaid-hint-fade 3s forwards;
+    }
+  }
+
+  @keyframes mermaid-hint-fade {
+    0%,
+    70% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .mermaid-zoom-toolbar {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    display: flex;
+    gap: 0.25rem;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 10;
+  }
+
+  .mermaid-zoom:hover .mermaid-zoom-toolbar,
+  .mermaid-zoom:focus-within .mermaid-zoom-toolbar {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .mermaid-zoom-toolbar {
+      opacity: 1;
+    }
+  }
+
+  .mermaid-zoom-btn {
+    padding: 0.375rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-text);
+    cursor: pointer;
+    transition: background 0.15s;
+    line-height: 1;
+    width: 1.75rem;
+    height: 1.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mermaid-zoom-btn:hover {
+    background: color-mix(in srgb, var(--color-text) 8%, var(--color-bg));
+  }
+
+  .mermaid-zoom-btn:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+</style>

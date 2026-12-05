@@ -1,0 +1,408 @@
+---
+import { getCollection } from "astro:content";
+import BlogPostCard from "../../../components/BlogPostCard.astro";
+import CategoryBadge from "../../../components/CategoryBadge.astro";
+import CopyCodeButton from "../../../components/CopyCodeButton.astro";
+import DraftBadge from "../../../components/DraftBadge.astro";
+import Footer from "../../../components/Footer.astro";
+import MermaidZoom from "../../../components/MermaidZoom.astro";
+import MobileMenu from "../../../components/MobileMenu.astro";
+import ShareButtons from "../../../components/ShareButtons.astro";
+import TableOfContents from "../../../components/TableOfContents.astro";
+import ThemeToggle from "../../../components/ThemeToggle.astro";
+import Layout from "../../../layouts/Layout.astro";
+
+const samplePost = (await getCollection("blog"))
+  .filter((p) => !p.data.draft)
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())[0];
+---
+
+<Layout title="Component Library - ShingoLab" description="ShingoLab で使用しているコンポーネントの一覧" background={false}>
+  <div class="page-shell">
+    <header class="mb-12">
+      <a href="/projects/shingolab" class="text-sm text-muted hover:text-accent transition-colors">&larr; ShingoLab に戻る</a>
+      <h1 class="text-3xl font-bold font-heading mt-4">Component Library</h1>
+      <p class="text-muted mt-2">ShingoLab で使用しているコンポーネントの一覧です。</p>
+    </header>
+
+    <!-- Typography -->
+    <section id="typography" class="mb-16">
+      <h2 class="text-2xl font-bold font-heading mb-6 pb-2 border-b border-border">Typography</h2>
+
+      <div class="space-y-6">
+        <div>
+          <p class="text-xs font-mono text-muted mb-2">font-heading (Inter)</p>
+          <p class="text-4xl font-bold font-heading">Heading 1 — 見出し1</p>
+          <p class="text-3xl font-bold font-heading mt-2">Heading 2 — 見出し2</p>
+          <p class="text-2xl font-semibold font-heading mt-2">Heading 3 — 見出し3</p>
+          <p class="text-xl font-semibold font-heading mt-2">Heading 4 — 見出し4</p>
+        </div>
+
+        <div>
+          <p class="text-xs font-mono text-muted mb-2">font-sans (Noto Sans JP)</p>
+          <p class="text-lg leading-relaxed">本文テキスト — とあるSEのポートフォリオ & ブログ。Web 開発を中心に、学んだこと・作ったものを記録しています。</p>
+          <p class="text-sm text-muted mt-2">サブテキスト — 補足情報やキャプションに使用するスタイルです。</p>
+        </div>
+
+        <div>
+          <p class="text-xs font-mono text-muted mb-2">font-mono (JetBrains Mono)</p>
+          <code class="font-mono text-sm bg-border/50 px-2 py-1 rounded">const greeting = "Hello, World!";</code>
+        </div>
+      </div>
+    </section>
+
+    <!-- Colors -->
+    <section id="colors" class="mb-16">
+      <h2 class="text-2xl font-bold font-heading mb-6 pb-2 border-b border-border">Colors</h2>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+        <div>
+          <div class="h-16 rounded-lg bg-accent mb-2"></div>
+          <p class="text-sm font-mono">accent</p>
+          <p class="text-xs text-muted">#6929FF</p>
+        </div>
+        <div>
+          <div class="h-16 rounded-lg bg-accent-hover mb-2"></div>
+          <p class="text-sm font-mono">accent-hover</p>
+          <p class="text-xs text-muted">#5720CC</p>
+        </div>
+        <div>
+          <div class="h-16 rounded-lg bg-bg border border-border mb-2"></div>
+          <p class="text-sm font-mono">bg</p>
+          <p class="text-xs text-muted">Light: #FAFAFA / Dark: #0A0A0A</p>
+        </div>
+        <div>
+          <div class="h-16 rounded-lg bg-text mb-2"></div>
+          <p class="text-sm font-mono">text</p>
+          <p class="text-xs text-muted">Light: #1A1A1A / Dark: #E5E5E5</p>
+        </div>
+        <div>
+          <div class="h-16 rounded-lg bg-border mb-2"></div>
+          <p class="text-sm font-mono">border</p>
+          <p class="text-xs text-muted">Light: #E5E5E5 / Dark: #2A2A2A</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Buttons -->
+    <section id="buttons" class="mb-16">
+      <h2 class="text-2xl font-bold font-heading mb-6 pb-2 border-b border-border">Buttons</h2>
+
+      <div class="space-y-6">
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">Primary</p>
+          <a href="#" class="px-5 py-2.5 bg-accent text-white rounded-lg hover:bg-accent-hover transition-colors font-medium">
+            ブログを読む
+          </a>
+        </div>
+
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">Secondary (outlined)</p>
+          <a href="#" class="px-5 py-2.5 border border-border rounded-lg hover:bg-border/50 transition-colors font-medium">
+            About
+          </a>
+        </div>
+
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">Icon button</p>
+          <div class="flex items-center gap-4">
+            <ThemeToggle />
+            <span class="text-sm text-muted">ThemeToggle</span>
+          </div>
+        </div>
+
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">Text link</p>
+          <a href="#" class="text-accent hover:underline font-medium">すべての記事を見る →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tags / Badges -->
+    <section id="badges" class="mb-16">
+      <h2 class="text-2xl font-bold font-heading mb-6 pb-2 border-b border-border">Tags / Badges</h2>
+
+      <div class="space-y-4">
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">Blog tags</p>
+          <div class="flex gap-2">
+            <span class="text-xs px-2 py-0.5 rounded-full bg-border text-muted">dev</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-border text-muted">astro</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-border text-muted">css</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-border text-muted">darkmode</span>
+          </div>
+        </div>
+
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">Tech badges</p>
+          <div class="flex flex-wrap gap-2">
+            <span class="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent">Astro</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent">Tailwind CSS</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent">React</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent">TypeScript</span>
+          </div>
+        </div>
+
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">CategoryBadge</p>
+          <div class="flex gap-2">
+            <CategoryBadge category="tech" />
+            <CategoryBadge category="note" />
+          </div>
+        </div>
+
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">DraftBadge</p>
+          <div class="flex gap-2">
+            <DraftBadge />
+            <DraftBadge label="DEV ONLY" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cards -->
+    <section id="cards" class="mb-16">
+      <h2 class="text-2xl font-bold font-heading mb-6 pb-2 border-b border-border">Cards</h2>
+
+      <div class="space-y-6">
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">Blog post card</p>
+          <a href="#" class="block group">
+            <time class="text-sm text-muted">2026/3/20</time>
+            <h3 class="text-lg font-semibold font-heading group-hover:text-accent transition-colors">
+              記事タイトルのサンプル
+            </h3>
+            <p class="text-muted mt-1">記事の説明文が入ります。概要や要約を表示するエリアです。</p>
+            <div class="flex gap-2 mt-2">
+              <span class="text-xs px-2 py-0.5 rounded-full bg-border text-muted">dev</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-border text-muted">astro</span>
+            </div>
+          </a>
+        </div>
+
+        {samplePost && (
+          <div>
+            <p class="text-xs font-mono text-muted mb-3">BlogPostCard</p>
+            <div class="max-w-sm">
+              <BlogPostCard post={samplePost} />
+            </div>
+          </div>
+        )}
+
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">Project card</p>
+          <a href="#" class="block group">
+            <h3 class="text-lg font-semibold font-heading group-hover:text-accent transition-colors">
+              プロジェクト名
+            </h3>
+            <p class="text-muted mt-1">プロジェクトの説明文が入ります。</p>
+            <div class="flex flex-wrap gap-2 mt-2">
+              <span class="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent">Astro</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent">React</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation -->
+    <section id="navigation" class="mb-16">
+      <h2 class="text-2xl font-bold font-heading mb-6 pb-2 border-b border-border">Navigation</h2>
+
+      <div class="space-y-6">
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">Header (default)</p>
+          <div class="border border-border rounded-lg overflow-hidden">
+            <header class="relative flex items-center justify-between px-6 py-4 border-b border-border bg-bg">
+              <div class="flex items-center gap-6">
+                <span class="text-lg font-bold font-heading">ShingoLab</span>
+                <nav class="flex items-center gap-6">
+                  <span class="hover:text-accent transition-colors cursor-pointer">Blog</span>
+                  <span class="hover:text-accent transition-colors cursor-pointer">Projects</span>
+                  <span class="hover:text-accent transition-colors cursor-pointer">About</span>
+                </nav>
+              </div>
+              <div class="flex items-center gap-2">
+                <ThemeToggle />
+              </div>
+            </header>
+          </div>
+        </div>
+
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">MobileMenu (Astro / Vanilla JS)</p>
+          <div class="border border-border rounded-lg overflow-hidden p-4 bg-bg">
+            <div class="flex items-center gap-4">
+              <MobileMenu />
+              <span class="text-sm text-muted">← タップしてメニューを開閉</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Code Block -->
+    <section id="code-block" class="mb-16">
+      <h2 class="text-2xl font-bold font-heading mb-6 pb-2 border-b border-border">Code Block</h2>
+
+      <p class="text-xs font-mono text-muted mb-3">With copy button (hover to reveal)</p>
+      <div class="prose max-w-none">
+        <pre><code>// astro.config.mjs
+import &#123; defineConfig &#125; from "astro/config";
+
+export default defineConfig(&#123;
+  site: "https://shingolab.com",
+&#125;);</code></pre>
+      </div>
+      <CopyCodeButton />
+    </section>
+
+    <!-- Footer -->
+    <section id="footer" class="mb-16">
+      <h2 class="text-2xl font-bold font-heading mb-6 pb-2 border-b border-border">Footer</h2>
+
+      <div class="border border-border rounded-lg overflow-hidden">
+        <Footer />
+      </div>
+    </section>
+
+    <!-- Table of Contents -->
+    <section id="table-of-contents" class="mb-16">
+      <h2 class="text-2xl font-bold font-heading mb-6 pb-2 border-b border-border">Table of Contents</h2>
+
+      <div class="space-y-6">
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">TableOfContents</p>
+          <div class="border border-border rounded-lg p-4 bg-bg max-w-xs">
+            <TableOfContents headings={[
+              { depth: 2, slug: "section-1", text: "セクション 1" },
+              { depth: 3, slug: "subsection-1-1", text: "サブセクション 1.1" },
+              { depth: 2, slug: "section-2", text: "セクション 2" },
+              { depth: 3, slug: "subsection-2-1", text: "サブセクション 2.1" },
+              { depth: 2, slug: "section-3", text: "セクション 3" },
+            ]} />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mermaid Zoom -->
+    <section id="mermaid-zoom" class="mb-16">
+      <h2 class="text-2xl font-bold font-heading mb-6 pb-2 border-b border-border">Mermaid Zoom</h2>
+
+      <div class="space-y-6">
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">MermaidZoom — ダブルクリックで拡大・ドラッグで移動</p>
+          <p class="text-sm text-muted">
+            ブログ記事内の Mermaid 図（<code class="font-mono text-xs bg-border/50 px-1 py-0.5 rounded">.prose &gt; picture</code>）を自動検出し、インタラクティブな Zoom / Pan UI を付与するスクリプトコンポーネント。
+            実際の動作は <a href="/blog/mermaid-in-astro" class="text-accent hover:underline">Mermaid 記事</a> で確認できます。
+          </p>
+        </div>
+      </div>
+      <MermaidZoom />
+    </section>
+
+    <!-- Share Buttons -->
+    <section id="share-buttons" class="mb-16">
+      <h2 class="text-2xl font-bold font-heading mb-6 pb-2 border-b border-border">Share Buttons</h2>
+      <div class="space-y-6">
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">ShareButtons</p>
+          <ShareButtons url="https://shingolab.com/blog/sample-post/" title="サンプル記事タイトル" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Background -->
+    <section id="background" class="mb-16">
+      <h2 class="text-2xl font-bold font-heading mb-6 pb-2 border-b border-border">Background</h2>
+      <div class="space-y-6">
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">BackgroundCanvas</p>
+          <p class="text-sm text-muted mb-4">
+            全ページの背面に <code class="font-mono text-xs">Layout.astro</code> が 1 つだけ敷く演出のため、
+            このページで実際に動いているものがそのまま実例になる（多重配置はできない）。
+            ライトでは文字が降り、ダークでは星座が浮かぶ。右上の
+            <span class="font-mono text-xs">ThemeToggle</span> で切り替えて確認できる。
+          </p>
+          <div class="border border-border rounded-xl p-4">
+            <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+              <dt class="font-mono text-xs text-muted self-center">view="home"</dt>
+              <dd>文字が降り続ける（記事詳細以外の全ページ）</dd>
+              <dt class="font-mono text-xs text-muted self-center">view="article"</dt>
+              <dd>雨が止まり、記事の見出しが余白に静止する</dd>
+              <dt class="font-mono text-xs text-muted self-center">data-bg-keepout</dt>
+              <dd>付けた要素の矩形には文字を落とさない</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Corridor -->
+    <section id="corridor" class="mb-16">
+      <h2 class="text-2xl font-bold font-heading mb-6 pb-2 border-b border-border">Corridor</h2>
+      <div class="space-y-6">
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">ProjectCorridor</p>
+          <p class="text-sm text-muted mb-4">
+            ホームの背面に 1 つだけ敷く 3D の空間のため、ここには置けない（実例は
+            <a href="/" class="text-accent hover:underline">ホーム</a>）。
+            プロジェクトの画面が奥へ並び、「プロジェクトを見る」を押すとその間を抜けて一覧へ移る。
+          </p>
+          <div class="border border-border rounded-xl p-4">
+            <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+              <dt class="font-mono text-xs text-muted self-center">data-corridor-go</dt>
+              <dd>projects / blog / about。付けたリンクを押すと、その列を進んでからリンク先へ移る</dd>
+              <dt class="font-mono text-xs text-muted self-center">data-state</dt>
+              <dd>idle / ready / flying / off（動きを減らす設定）/ unavailable（3D が使えない）</dd>
+              <dt class="font-mono text-xs text-muted self-center">並ぶ画面</dt>
+              <dd>featured かつ公開中のプロジェクトが手前に、多く並ぶ（16 種まで）</dd>
+            </dl>
+          </div>
+        </div>
+        <div>
+          <p class="text-xs font-mono text-muted mb-3">CorridorArrival</p>
+          <p class="text-sm text-muted">
+            回廊を抜けて着くページの head に置く、見た目を持たない部品。回廊から着いたときだけ、
+            一覧を奥から近づくように出す。<code class="font-mono text-xs">&lt;CorridorArrival slot="head" /&gt;</code>
+            として使う。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spacing / Layout -->
+    <section id="spacing" class="mb-16">
+      <h2 class="text-2xl font-bold font-heading mb-6 pb-2 border-b border-border">Spacing Reference</h2>
+
+      <div class="space-y-3 text-sm text-muted">
+        <div class="flex items-center gap-4">
+          <span class="font-mono w-32">site-shell</span>
+          <span>共通の横幅（max-w-4xl + mx-auto + px-6）</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span class="font-mono w-32">page-shell</span>
+          <span>共通ページ幅（site-shell + py-12）</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span class="font-mono w-32">px-6</span>
+          <span>水平パディング（24px）</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span class="font-mono w-32">py-12</span>
+          <span>ページ縦パディング（48px）</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span class="font-mono w-32">gap-6</span>
+          <span>ナビリンク間隔（24px）</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span class="font-mono w-32">gap-2</span>
+          <span>タグ間隔（8px）</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</Layout>

@@ -1,0 +1,394 @@
+---
+import { Image } from "astro:assets";
+import { getCollection } from "astro:content";
+import CategoryBadge from "../components/CategoryBadge.astro";
+import DraftBadge from "../components/DraftBadge.astro";
+import LogoAnimated from "../components/LogoAnimated.astro";
+import ProjectCorridor from "../components/ProjectCorridor.astro";
+import Layout from "../layouts/Layout.astro";
+
+const recentPosts = (await getCollection("blog"))
+  .filter((post) => import.meta.env.DEV || !post.data.draft)
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, 3);
+
+const allProjects = (await getCollection("projects")).filter(
+  (p) => import.meta.env.DEV || !p.data.draft,
+);
+// 公開中 (live) のものを先に、その中では新しい順。先頭の 1 件を大きく見せ、残りは行にする
+const featuredProjects = allProjects
+  .filter((p) => p.data.featured)
+  .sort(
+    (a, b) =>
+      Number(b.data.status === "live") - Number(a.data.status === "live") ||
+      b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+  );
+const [leadProject, ...otherProjects] = featuredProjects;
+const stackOf = (p: (typeof allProjects)[number]) =>
+  p.data.stack && p.data.stack.length > 0 ? p.data.stack : p.data.tags;
+---
+
+<Layout description="shingo のポートフォリオ & ブログ。Web 開発を中心に、学んだこと・作ったものを記録しています。">
+  <ProjectCorridor />
+  <div>
+    <!-- Hero -->
+    <section class="hero py-24 px-6">
+      <div class="site-shell hero-veil text-center">
+        <h1 class="mb-6">
+          <span class="sr-only">ShingoLab</span>
+          <span class="hero-logo">
+            <LogoAnimated class="mx-auto w-56 sm:w-64" />
+          </span>
+        </h1>
+        <p class="text-xl text-muted leading-relaxed" data-bg-keepout>
+          とあるSEのポートフォリオ & ブログ。
+        </p>
+        <div class="flex flex-wrap justify-center gap-x-8 gap-y-3 mt-10">
+          {/* 並びは、押したとき進む向きと揃える (左 = 左へ、中央 = 正面へ、右 = 右へ)。docs/features/project-corridor.md */}
+          <a href="/blog/" class="hero-cta" data-corridor-go="blog">ブログを読む</a>
+          <a href="/projects/" class="hero-cta hero-cta--main" data-corridor-go="projects">プロジェクトを見る</a>
+          <a href="/about/" class="hero-cta" data-corridor-go="about">About</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Projects: 先頭の 1 件を大きく、残りは行 -->
+    <section class="py-20 px-6">
+      <div class="site-shell">
+        <div class="home-head">
+          <h2 class="text-2xl font-bold font-heading">プロジェクト</h2>
+          <a href="/projects/" class="home-more">すべて見る →</a>
+        </div>
+        {leadProject && (
+          <a href={`/projects/${leadProject.id}/`} class="home-lead group" data-testid="home-lead-project">
+            {leadProject.data.heroImage ? (
+              <Image
+                src={leadProject.data.heroImage}
+                alt=""
+                widths={[600, 900, 1200]}
+                sizes="(max-width: 640px) 100vw, 40rem"
+                class="home-lead__shot"
+                loading="eager"
+                fetchpriority="high"
+              />
+            ) : (
+              <Image
+                src={`/og/projects/${leadProject.id}/card.png`}
+                alt=""
+                width={1200}
+                height={800}
+                inferSize={false}
+                class="home-lead__shot"
+                loading="eager"
+                fetchpriority="high"
+              />
+            )}
+            <div class="home-lead__body">
+              <p class="home-meta">
+                {leadProject.data.status === "live" && <span class="home-meta__live">live</span>}
+                <span>{leadProject.data.pubDate.getFullYear()}</span>
+                {leadProject.data.draft && <DraftBadge />}
+              </p>
+              <h3 class="home-lead__name font-heading group-hover:text-accent transition-colors">{leadProject.data.title}</h3>
+              <p class="text-muted text-sm sm:text-base">{leadProject.data.description}</p>
+              <ul class="home-stack" aria-label="stack">
+                {stackOf(leadProject).map((name, i) => (
+                  <li>
+                    {i > 0 && <span aria-hidden="true">·</span>}
+                    <span>{name}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </a>
+        )}
+        {otherProjects.length > 0 && (
+          <ul class="home-rows">
+            {otherProjects.map((project) => (
+              <li>
+                <a href={`/projects/${project.id}/`} class="home-row group" data-testid="home-row-project">
+                  {project.data.heroImage ? (
+                    <Image src={project.data.heroImage} alt="" widths={[240, 480]} sizes="7.5rem" class="home-row__shot" loading="lazy" />
+                  ) : (
+                    <Image
+                      src={`/og/projects/${project.id}/card.png`}
+                      alt=""
+                      width={480}
+                      height={320}
+                      inferSize={false}
+                      class="home-row__shot"
+                      loading="lazy"
+                    />
+                  )}
+                  <div class="min-w-0">
+                    <h3 class="font-heading font-semibold text-lg group-hover:text-accent transition-colors">
+                      {project.data.title}
+                      {project.data.draft && <DraftBadge />}
+                    </h3>
+                    <p class="text-muted text-sm">{project.data.description}</p>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+
+    <!-- Recent Posts: 題の一覧 (画像は出さない。OG 画像は題を絵にしたものなので、題が二度出る) -->
+    <section class="py-20 px-6">
+      <div class="site-shell">
+        <div class="home-head">
+          <h2 class="text-2xl font-bold font-heading">最近の記事</h2>
+          <a href="/blog/" class="home-more">すべて見る →</a>
+        </div>
+        <ul class="home-posts">
+          {recentPosts.map((post) => (
+            <li>
+              <a href={`/blog/${post.id}/`} class="home-post group">
+                <div class="home-post__when">
+                  <time class="text-sm text-muted tabular-nums" datetime={post.data.pubDate.toISOString()}>
+                    {post.data.pubDate.toLocaleDateString("ja-JP")}
+                  </time>
+                  <CategoryBadge category={post.data.category} />
+                  {post.data.draft && <DraftBadge />}
+                </div>
+                <div class="min-w-0">
+                  <h3 class="font-semibold font-heading text-lg group-hover:text-accent transition-colors">
+                    {post.data.title}
+                  </h3>
+                  <p class="text-sm text-muted mt-1">{post.data.description}</p>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<style>
+  /* 主導線は面を持たない罫線ラベルにする。背景の演出を遮らず、
+     About ページの章立て（字間を開けた見出し＋罫線）と組みが揃う */
+  .hero-cta {
+    display: inline-block;
+    padding: 0.5rem 0 0.55rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--color-text);
+    border-bottom: 1px solid var(--color-border);
+    transition:
+      color 0.2s,
+      border-color 0.2s;
+  }
+  .hero-cta:hover {
+    border-bottom-color: var(--color-text);
+  }
+  .hero-cta--main {
+    color: var(--color-gold);
+    border-bottom-color: var(--color-gold);
+  }
+  /* ── ホームの下段 (プロジェクトと最近の記事)。docs/design/pages/home.md ── */
+  .home-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+  .home-more {
+    color: var(--color-accent);
+    font-weight: 500;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+  .home-more:hover {
+    text-decoration: underline;
+  }
+  /* 先頭の 1 件。サムネイルは切らずに全部見せ、名前をいちばん大きくする */
+  .home-lead {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    align-items: center;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: 1rem;
+    background: var(--color-bg);
+    transition: border-color 0.2s;
+  }
+  .home-lead:hover {
+    border-color: var(--color-accent);
+  }
+  .home-lead__shot {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+  .home-lead__body {
+    display: grid;
+    gap: 0.7rem;
+    min-width: 0;
+    padding: 2rem 2.25rem;
+  }
+  .home-lead__name {
+    font-size: 2.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .home-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .home-meta__live::before {
+    content: "";
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.4rem;
+    border-radius: 999px;
+    background: #10b981;
+  }
+  .home-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin-top: 0.5rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    color: var(--color-muted);
+  }
+  .home-stack li {
+    display: flex;
+    gap: 0.75rem;
+  }
+  /* 残りのプロジェクトは行にする */
+  .home-rows {
+    margin-top: 1rem;
+  }
+  .home-row {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 1.25rem;
+    align-items: center;
+    padding: 1.1rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .home-row__shot {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+  }
+  /* 最近の記事は、日付・題・説明の行 */
+  .home-posts {
+    border-top: 1px solid var(--color-border);
+  }
+  .home-post {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: 1.5rem;
+    padding: 1.15rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .home-post__when {
+    display: grid;
+    gap: 0.35rem;
+    justify-items: start;
+    align-content: start;
+    padding-top: 0.2rem;
+  }
+  @media (max-width: 640px) {
+    .home-lead {
+      grid-template-columns: 1fr;
+    }
+    .home-lead__body {
+      padding: 1.4rem 1.5rem 1.6rem;
+    }
+    .home-lead__name {
+      font-size: 2rem;
+    }
+    .home-row {
+      grid-template-columns: 5.5rem 1fr;
+      gap: 1rem;
+    }
+    .home-post {
+      grid-template-columns: 1fr;
+      gap: 0.35rem;
+    }
+    .home-post__when {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding-top: 0;
+    }
+  }
+
+  /* 回廊の準備を待っているあいだ、下線を光が走って読み込み中だと分かるようにする */
+  .hero-cta[data-corridor-waiting] {
+    border-bottom-color: transparent;
+    background: linear-gradient(90deg, transparent, currentColor, transparent) 0 100% / 50% 1px
+      no-repeat;
+    animation: hero-cta-wait 0.9s linear infinite;
+  }
+  @keyframes hero-cta-wait {
+    from {
+      background-position: -100% 100%;
+    }
+    to {
+      background-position: 200% 100%;
+    }
+  }
+
+  .hero-cta--main:hover {
+    color: var(--color-gold-hover);
+    border-bottom-color: var(--color-gold-hover);
+  }
+
+  /* 後ろに回廊 (制作物の画面) が並ぶので、文字の下だけ地の色を敷いて読めるようにする。
+     矩形だと箱に見えるため、中心から外へ抜ける楕円にする */
+  .hero {
+    /* 文字の下の地を画面の外まで広げているので、横にはみ出したぶんを切る (横スクロールを出さない) */
+    overflow-x: clip;
+  }
+  .hero-veil {
+    position: relative;
+  }
+  .hero-veil::before {
+    content: "";
+    position: absolute;
+    /* 楕円は、この箱の端でちょうど透けきる大きさにする (closest-side)。
+       箱より大きい楕円だと、透けきる前に箱の端で断ち切られて、ぼかしの途中にまっすぐな境目が出る (狭い画面で目立つ)。
+       狭い画面では文字が幅いっぱいに広がるので、箱は画面の外まで広げておく (はみ出しは下の .hero で切る) */
+    inset: -4rem -5rem;
+    z-index: -1;
+    background: radial-gradient(ellipse closest-side, var(--color-bg) 62%, transparent 100%);
+  }
+
+  /* ロゴは線画なので、背景演出が透けると輪郭が読みにくい。
+     矩形で敷くと箱に見えるため、中心から外へ抜ける楕円で下地を置く */
+  .hero-logo {
+    /* inline-block にしてロゴの実寸に収める（block だと段いっぱいに広がる） */
+    display: inline-block;
+    position: relative;
+  }
+  .hero-logo::before {
+    content: "";
+    position: absolute;
+    inset: -2rem -2.75rem;
+    z-index: -1;
+    background: radial-gradient(ellipse closest-side, var(--color-bg) 58%, transparent 100%);
+  }
+</style>

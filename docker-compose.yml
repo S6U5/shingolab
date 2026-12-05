@@ -1,0 +1,24 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: dev
+    ports:
+      - "4321:4321"
+    volumes:
+      - ./apps/web/src:/app/apps/web/src
+      - ./apps/web/public:/app/apps/web/public
+      - ./apps/web/astro.config.mjs:/app/apps/web/astro.config.mjs
+
+  preview:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: dev
+    ports:
+      - "4321:4321"
+    shm_size: "256m"
+    command: sh -c "pnpm --filter @shingolab/web build && pnpm --filter @shingolab/web preview --host 0.0.0.0"
+    profiles:
+      - preview

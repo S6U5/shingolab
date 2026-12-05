@@ -1,0 +1,437 @@
+---
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+
+/**
+ * 図をウィンドウにして片側へ重ね、選んだ 1 枚を手前に出す(制作物の LP の `galleries` の `kind: stack`)。
+ * 左右に払う・矢印・色の見本・後ろのウィンドウを押す、で送る。画面設計は docs/design/pages/project-landing.md。
+ */
+interface Props {
+  gallery: CollectionEntry<"projects">["data"]["galleries"][number];
+  /** 見出しの id に使う、ページの中の通し番号 */
+  index: number;
+}
+
+const { gallery, index } = Astro.props;
+const count = gallery.items.length;
+const titleId = `lp-gallery-${index}-title`;
+/** 手前から数えて何枚目まで見せるか(それより後ろは隠す) */
+const VISIBLE = 5;
+
+/** 手前の 1 枚から数えた深さ(0 が手前)から、札の状態を決める */
+const stateOf = (depth: number) =>
+  depth <= VISIBLE ? "shown" : depth === count - 1 ? "gone" : "waiting";
+---
+
+<section
+  class="stack"
+  aria-labelledby={titleId}
+  data-testid="lp-gallery"
+  data-stack
+  data-visible={VISIBLE}
+>
+  <div class="stack__stage" data-stack-stage tabindex="0" role="group" aria-roledescription="カルーセル" aria-labelledby={titleId}>
+    <ul class="stack__cards">
+      {gallery.items.map((item, i) => (
+        <li
+          class="stack__card"
+          data-stack-card
+          data-active={i === 0 ? "true" : "false"}
+          data-state={stateOf(i)}
+          style={`--d:${Math.min(i, VISIBLE)}`}
+        >
+          <figure class="win" data-testid="lp-figure">
+            <div class="win__bar" aria-hidden="true">
+              <span class="win__dots"><i></i><i></i><i></i></span>
+              <span class="win__name">{item.name ?? item.alt}</span>
+            </div>
+            <div class="win__body">
+              <Image
+                src={item.image}
+                alt={item.alt}
+                widths={[480, 856, 1200]}
+                sizes="(max-width: 700px) 80vw, 640px"
+                loading={i <= VISIBLE ? "eager" : "lazy"}
+                draggable="false"
+              />
+            </div>
+            <figcaption class="sr-only">{item.caption}</figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="stack__bar">
+    <div class="stack__head">
+      <span class="stack__label">{gallery.label}</span>
+      <h2 id={titleId} class="stack__title">{gallery.title}</h2>
+    </div>
+    <div class="stack__pick">
+      <div class="stack__row">
+        <button type="button" class="stack__arrow" data-stack-step="-1" aria-label="前の見た目">←</button>
+        <ul class="stack__swatches">
+          {gallery.items.map((item, i) => (
+            <li>
+              <button
+                type="button"
+                class="stack__swatch"
+                data-stack-pick={i}
+                aria-pressed={i === 0 ? "true" : "false"}
+                aria-label={item.name ?? item.alt}
+                title={item.name ?? item.alt}
+              >
+                <Image src={item.image} alt="" widths={[240]} sizes="120px" loading="lazy" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button type="button" class="stack__arrow" data-stack-step="1" aria-label="次の見た目">→</button>
+      </div>
+      <p class="stack__now" aria-live="polite">
+        {gallery.items.map((item, i) => (
+          <span class="stack__now-item" data-stack-now hidden={i !== 0}>
+            <strong>{item.name ?? item.alt}</strong>
+            <span>{item.caption}</span>
+          </span>
+        ))}
+      </p>
+      {gallery.lead && (
+        <div class="stack__lead">
+          {gallery.lead.split(/\n{2,}/).map((para) => <p>{para}</p>)}
+        </div>
+      )}
+    </div>
+  </div>
+</section>
+
+<script>
+  /** 選んだウィンドウを手前に出し、残りを片側へ順に重ねる */
+  function setup(root: HTMLElement) {
+    const stage = root.querySelector<HTMLElement>("[data-stack-stage]");
+    const cards = [...root.querySelectorAll<HTMLElement>("[data-stack-card]")];
+    const picks = [...root.querySelectorAll<HTMLButtonElement>("[data-stack-pick]")];
+    const steps = [...root.querySelectorAll<HTMLButtonElement>("[data-stack-step]")];
+    const nows = [...root.querySelectorAll<HTMLElement>("[data-stack-now]")];
+    const count = cards.length;
+    const visible = Number(root.dataset.visible ?? 5);
+    let active = 0;
+
+    const select = (next: number) => {
+      active = ((next % count) + count) % count;
+      cards.forEach((card, i) => {
+        const depth = (i - active + count) % count;
+        card.style.setProperty("--d", String(Math.min(depth, visible)));
+        card.dataset.active = String(depth === 0);
+        card.dataset.state =
+          depth <= visible ? "shown" : depth === count - 1 ? "gone" : "waiting";
+      });
+      picks.forEach((pick, i) => pick.setAttribute("aria-pressed", String(i === active)));
+      nows.forEach((now, i) => {
+        now.hidden = i !== active;
+      });
+    };
+
+    picks.forEach((pick, i) => pick.addEventListener("click", () => select(i)));
+    steps.forEach((step) =>
+      step.addEventListener("click", () => select(active + Number(step.dataset.stackStep))),
+    );
+
+    // 横に払うと送る。払わずに離したら、押したウィンドウを手前に出す
+    let startX: number | null = null;
+    let moved = false;
+    stage?.addEventListener("pointerdown", (event) => {
+      startX = event.clientX;
+      moved = false;
+    });
+    stage?.addEventListener("pointermove", (event) => {
+      if (startX !== null && Math.abs(event.clientX - startX) > 12) moved = true;
+    });
+    stage?.addEventListener("pointerup", (event) => {
+      if (startX === null) return;
+      const dx = event.clientX - startX;
+      startX = null;
+      if (moved && Math.abs(dx) > 40) {
+        select(active + (dx < 0 ? 1 : -1));
+        return;
+      }
+      const card = (event.target as HTMLElement).closest<HTMLElement>("[data-stack-card]");
+      if (card) select(cards.indexOf(card));
+    });
+    stage?.addEventListener("pointercancel", () => {
+      startX = null;
+    });
+    stage?.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight") select(active + 1);
+      else if (event.key === "ArrowLeft") select(active - 1);
+      else return;
+      event.preventDefault();
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-stack]").forEach(setup);
+</script>
+
+<style>
+  .stack {
+    --rule-soft: color-mix(in srgb, var(--color-text) 8%, transparent);
+    --ink-soft: color-mix(in srgb, var(--color-text) 65%, transparent);
+    --ink-body: color-mix(in srgb, var(--color-text) 84%, transparent);
+    /* ウィンドウの枠は、紙の色に寄せた灰(明暗で変える) */
+    --win-bar: color-mix(in srgb, var(--color-text) 9%, var(--color-bg));
+    --win-edge: color-mix(in srgb, var(--color-text) 22%, transparent);
+    padding-bottom: 3rem;
+  }
+
+  /* 手前の 1 枚は左、後ろは右へ少しずつずらして小さくする(片側だけに重ねる) */
+  .stack__stage {
+    --win-w: 78%;
+    --shift: 4.2%;
+    position: relative;
+    padding: 1rem 0 2.25rem;
+    touch-action: pan-y;
+    user-select: none;
+    outline: none;
+    /* 影と、去るウィンドウが横スクロールを作らないよう切る */
+    overflow: clip;
+    overflow-clip-margin: 0px;
+  }
+  @media (min-width: 700px) {
+    .stack__stage {
+      --win-w: 64%;
+      --shift: 7%;
+      padding: 1.5rem 0 3rem;
+    }
+  }
+  .stack__stage:focus-visible .stack__card[data-active="true"] .win {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+  .stack__cards {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    /* 高さは手前の 1 枚(流れに残す)が決める */
+    display: grid;
+  }
+  .stack__card {
+    grid-area: 1 / 1;
+    width: var(--win-w);
+    z-index: calc(20 - var(--d));
+    transform-origin: 100% 50%;
+    transform: translateX(calc(var(--d) * var(--shift) / var(--win-w) * 100%))
+      scale(calc(1 - var(--d) * 0.055));
+    transition:
+      transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.35s;
+    cursor: pointer;
+  }
+  .stack__card[data-active="true"] { cursor: grab; }
+  /* 見せる枚数より後ろは、いちばん奥の位置で消しておく */
+  .stack__card[data-state="waiting"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* 送ったばかりの 1 枚は、左へ抜けて消える(戻すと左から帰ってくる) */
+  .stack__card[data-state="gone"] {
+    opacity: 0;
+    pointer-events: none;
+    z-index: 21;
+    transform: translateX(-14%) scale(1.02);
+  }
+
+  .win {
+    margin: 0;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    border: 1px solid var(--win-edge);
+    background: var(--win-bar);
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.1),
+      0 22px 40px -22px rgb(0 0 0 / 0.55);
+  }
+  .win__bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: clamp(1.25rem, 3.2vw, 2rem);
+    padding: 0 0.75rem;
+  }
+  .win__dots {
+    display: flex;
+    gap: 0.4rem;
+  }
+  .win__dots i {
+    width: clamp(0.4rem, 1vw, 0.65rem);
+    height: clamp(0.4rem, 1vw, 0.65rem);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-text) 22%, transparent);
+  }
+  .stack__card[data-active="true"] .win__dots i:nth-child(1) { background: #ec6a5e; }
+  .stack__card[data-active="true"] .win__dots i:nth-child(2) { background: #f4bf4f; }
+  .stack__card[data-active="true"] .win__dots i:nth-child(3) { background: #61c554; }
+  .win__name {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-size: clamp(0.6rem, 1.3vw, 0.75rem);
+    color: var(--ink-soft);
+    pointer-events: none;
+  }
+  /* 画面の画像は自前の暗い縁を持つので、縁の分だけ外へ出して切る */
+  .win__body { overflow: hidden; }
+  .win__body :global(img) {
+    display: block;
+    width: 101.9%;
+    max-width: none;
+    height: auto;
+    margin: -0.95%;
+    pointer-events: none;
+  }
+
+  .stack__bar {
+    display: grid;
+    gap: 1.25rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule-soft);
+  }
+  @media (min-width: 900px) {
+    .stack__bar {
+      grid-template-columns: 12.5rem minmax(0, 1fr);
+      gap: 3rem;
+      align-items: start;
+    }
+  }
+  .stack__head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .stack__label {
+    font-family: var(--font-heading);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+  .stack__title {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    margin: 0;
+  }
+  .stack__pick {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-width: 0;
+  }
+  .stack__row {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  /* 狭い画面では色の見本を 1 段目に、送りの矢印をその下に置く */
+  @media (max-width: 699px) {
+    .stack__row { flex-wrap: wrap; }
+    .stack__swatches { flex-basis: 100%; order: -1; }
+  }
+  .stack__arrow {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--color-text) 22%, transparent);
+    background: none;
+    color: var(--color-text);
+    font-size: 0.95rem;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      color 0.2s;
+  }
+  .stack__arrow:hover {
+    border-color: var(--color-gold);
+    color: var(--color-gold);
+  }
+  .stack__arrow:focus-visible,
+  .stack__swatch:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .stack__swatches {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+  /* 色の見本は、その画面の選んだ行のあたりを丸く切り抜いたもの */
+  .stack__swatch {
+    display: block;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--color-text) 22%, transparent);
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    cursor: pointer;
+    transition:
+      outline-color 0.2s,
+      transform 0.2s;
+  }
+  .stack__swatch :global(img) {
+    display: block;
+    width: 700%;
+    max-width: none;
+    height: auto;
+    transform: translate(-1%, -13.5%);
+  }
+  .stack__swatch:hover { transform: scale(1.08); }
+  .stack__swatch[aria-pressed="true"] { outline-color: var(--color-gold); }
+
+  .stack__now {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.8;
+    color: var(--ink-body);
+  }
+  .stack__now-item:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.9rem;
+  }
+  .stack__now-item strong {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+  .stack__lead p { margin: 0; }
+  .stack__lead {
+    display: grid;
+    gap: 1rem;
+    margin: 0.75rem 0 0;
+    max-width: 42rem;
+    font-size: 1rem;
+    line-height: 2;
+    color: var(--ink-body);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stack__card,
+    .stack__swatch { transition: none; }
+  }
+</style>

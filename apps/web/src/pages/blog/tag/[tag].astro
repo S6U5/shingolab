@@ -1,0 +1,70 @@
+---
+import { getCollection } from "astro:content";
+import BlogPostCard from "../../../components/BlogPostCard.astro";
+import Layout from "../../../layouts/Layout.astro";
+
+export async function getStaticPaths() {
+  const posts = (await getCollection("blog")).filter(
+    (post) => import.meta.env.DEV || !post.data.draft,
+  );
+  const allTags = [...new Set(posts.flatMap((post) => post.data.tags))];
+
+  return allTags.map((tag) => ({
+    params: { tag },
+    props: {
+      tag,
+      posts: posts
+        .filter((post) => post.data.tags.includes(tag))
+        .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()),
+    },
+  }));
+}
+
+const { tag, posts } = Astro.props;
+const allTags = [
+  ...new Set(
+    (await getCollection("blog"))
+      .filter((post) => import.meta.env.DEV || !post.data.draft)
+      .flatMap((post) => post.data.tags),
+  ),
+].sort();
+---
+
+<Layout title={`#${tag} の記事 - ShingoLab`} description={`ShingoLab のブログから、#${tag} のタグが付いた記事を集めた一覧です。`} breadcrumbs={[{ name: "ホーム", url: "/" }, { name: "Blog", url: "/blog/" }, { name: `#${tag}` }]}>
+  <div class="page-shell">
+    <!-- Header -->
+    <section class="mb-8">
+      <a href="/blog/" class="text-sm text-muted hover:text-accent transition-colors" data-testid="back-to-blog">&larr; Blog に戻る</a>
+      <h1 class="text-4xl font-bold font-heading mt-4 mb-3">
+        <span class="text-accent">#</span>{tag}
+      </h1>
+      <p class="text-muted text-lg">{posts.length} 件の記事</p>
+    </section>
+
+    <!-- Tags -->
+    <section class="mb-10 flex flex-wrap gap-2" aria-label="タグ一覧">
+      {allTags.map((t) => (
+        <a
+          href={`/blog/tag/${encodeURIComponent(t)}/`}
+          class:list={[
+            "text-sm px-3 py-1.5 rounded-full font-medium transition-colors",
+            t === tag
+              ? "bg-accent text-white"
+              : "bg-border text-muted hover:bg-accent/10 hover:text-accent",
+          ]}
+          data-testid="tag-link"
+          aria-current={t === tag ? "page" : undefined}
+        >
+          {t}
+        </a>
+      ))}
+    </section>
+
+    <!-- Post cards -->
+    <section class="grid gap-6 sm:grid-cols-2" aria-label="記事一覧">
+      {posts.map((post) => (
+        <BlogPostCard post={post} />
+      ))}
+    </section>
+  </div>
+</Layout>

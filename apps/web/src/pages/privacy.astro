@@ -1,0 +1,163 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="プライバシーポリシー - ShingoLab" description="ShingoLab のプライバシーポリシー。Google Analytics、Cookie、サーバーログなどの取り扱いについて説明しています。" breadcrumbs={[{ name: "ホーム", url: "/" }, { name: "プライバシーポリシー" }]}>
+  <div class="page-shell">
+    <h1 class="text-3xl font-bold font-heading mb-8">プライバシーポリシー</h1>
+
+    <section class="mb-10">
+      <h2 class="text-xl font-semibold font-heading mb-4">個人情報の取り扱いについて</h2>
+      <div class="space-y-4 text-text/80 leading-relaxed">
+        <p>
+          ShingoLab（以下「当サイト」）は、個人が運営するポートフォリオ・ブログサイトです。
+          当サイトではフォームやコメント機能を設けておらず、訪問者から直接的に個人情報を収集することはありません。
+        </p>
+        <p>
+          ただし、以下の外部サービスの利用に伴い、一部の情報が自動的に取得される場合があります。
+        </p>
+      </div>
+    </section>
+
+    <section class="mb-10">
+      <h2 class="text-xl font-semibold font-heading mb-4">アクセス解析（Google Analytics 4）</h2>
+      <div class="space-y-4 text-text/80 leading-relaxed">
+        <p>
+          当サイトでは、アクセス状況の把握とサイト改善を目的として、Google が提供する Google Analytics 4（GA4）を使用しています。
+        </p>
+        <p>
+          GA4 は Cookie を使用して、以下のような匿名化された情報を収集します。
+        </p>
+        <ul class="list-disc list-inside space-y-1 ml-2">
+          <li>ページの閲覧状況（ページビュー、滞在時間など）</li>
+          <li>訪問者の大まかな地域情報</li>
+          <li>使用しているブラウザ・OS・デバイスの種類</li>
+          <li>サイトへの流入元（検索エンジン、SNS など）</li>
+        </ul>
+        <p>
+          これらの情報は個人を特定するものではなく、サイトの利用状況を統計的に分析するために使用されます。
+        </p>
+        <p>
+          Google Analytics によるデータ収集を無効にしたい場合は、
+          <a
+            href="https://tools.google.com/dlpage/gaoptout"
+            target="_blank"
+            rel="noopener"
+            class="text-accent hover:underline"
+          >Google Analytics オプトアウト アドオン</a>
+          をブラウザにインストールしてください。
+        </p>
+        <p>
+          Google のプライバシーポリシーについては、
+          <a
+            href="https://policies.google.com/privacy"
+            target="_blank"
+            rel="noopener"
+            class="text-accent hover:underline"
+          >Google プライバシーポリシー</a>
+          をご確認ください。
+        </p>
+      </div>
+    </section>
+
+    <section class="mb-10">
+      <h2 class="text-xl font-semibold font-heading mb-4">外部サービス（Google Fonts）</h2>
+      <div class="space-y-4 text-text/80 leading-relaxed">
+        <p>
+          当サイトでは、フォントの表示に Google Fonts を使用しています。
+          ページの読み込み時に Google のサーバーへアクセスが発生し、その際に訪問者の IP アドレスが Google に送信されます。
+        </p>
+        <p>
+          詳細については
+          <a
+            href="https://developers.google.com/fonts/faq/privacy"
+            target="_blank"
+            rel="noopener"
+            class="text-accent hover:underline"
+          >Google Fonts のプライバシーに関する FAQ</a>
+          をご確認ください。
+        </p>
+      </div>
+    </section>
+
+    <section class="mb-10">
+      <h2 class="text-xl font-semibold font-heading mb-4">サーバーログ</h2>
+      <div class="space-y-4 text-text/80 leading-relaxed">
+        <p>
+          当サイトのホスティングサービス（Xserver）では、標準的なサーバーログとして以下の情報が自動的に記録されます。
+        </p>
+        <ul class="list-disc list-inside space-y-1 ml-2">
+          <li>アクセス元の IP アドレス</li>
+          <li>アクセス日時</li>
+          <li>リクエストされた URL</li>
+          <li>ブラウザの User-Agent 情報</li>
+        </ul>
+        <p>
+          これらのログはサーバーの運用・保守およびセキュリティ対策の目的で保存され、個人を特定する目的では使用しません。
+        </p>
+      </div>
+    </section>
+
+    <section class="mb-10">
+      <h2 class="text-xl font-semibold font-heading mb-4">Cookie について</h2>
+      <div class="space-y-4 text-text/80 leading-relaxed">
+        <p>
+          当サイトでは以下の目的で Cookie およびブラウザのローカルストレージを使用しています。
+        </p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-border">
+                <th class="text-left py-2 pr-4 font-semibold">種類</th>
+                <th class="text-left py-2 pr-4 font-semibold">用途</th>
+                <th class="text-left py-2 font-semibold">設定元</th>
+              </tr>
+            </thead>
+            <tbody class="text-muted">
+              <tr class="border-b border-border/50">
+                <td class="py-2 pr-4">Cookie</td>
+                <td class="py-2 pr-4">アクセス解析（GA4）</td>
+                <td class="py-2">Google</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4">localStorage</td>
+                <td class="py-2 pr-4">テーマ設定（ダーク/ライトモード）の保存</td>
+                <td class="py-2">当サイト</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          ブラウザの設定で Cookie を無効にすることも可能ですが、一部の機能が正常に動作しなくなる場合があります。
+        </p>
+      </div>
+    </section>
+
+    <section class="mb-10">
+      <h2 class="text-xl font-semibold font-heading mb-4">お問い合わせ</h2>
+      <div class="space-y-4 text-text/80 leading-relaxed">
+        <p>
+          本ポリシーに関するお問い合わせは、
+          <a
+            href="https://github.com/s6u5"
+            target="_blank"
+            rel="noopener"
+            class="text-accent hover:underline"
+          >GitHub</a>
+          よりご連絡ください。
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold font-heading mb-4">改定について</h2>
+      <div class="space-y-4 text-text/80 leading-relaxed">
+        <p>
+          当サイトは、必要に応じて本ポリシーの内容を改定することがあります。
+          改定後のポリシーは、当ページに掲載した時点で効力を生じるものとします。
+        </p>
+        <p class="text-muted text-sm">最終更新日: 2026年3月20日</p>
+      </div>
+    </section>
+  </div>
+</Layout>

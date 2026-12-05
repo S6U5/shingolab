@@ -1,0 +1,180 @@
+---
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+
+/**
+ * 図を名前の札で 1 枚ずつ切り替える(制作物の LP の `galleries` の `kind: tabs`)。
+ * 画面設計は docs/design/pages/project-landing.md。
+ */
+interface Props {
+  gallery: CollectionEntry<"projects">["data"]["galleries"][number];
+  /** id に使う、ページの中の通し番号 */
+  index: number;
+}
+
+const { gallery, index } = Astro.props;
+const id = (kind: string, i: number) => `lp-gallery-${index}-${kind}-${i}`;
+---
+
+<div class="tabs" data-tabs>
+  <div class="tabs__list" role="tablist" aria-label={gallery.title}>
+    {gallery.items.map((item, i) => (
+      <button
+        type="button"
+        class="tabs__tab"
+        role="tab"
+        id={id("tab", i)}
+        aria-controls={id("panel", i)}
+        aria-selected={i === 0 ? "true" : "false"}
+        tabindex={i === 0 ? 0 : -1}
+        data-tabs-tab
+      >
+        {item.name ?? item.alt}
+      </button>
+    ))}
+  </div>
+  <div class="tabs__panels">
+    {gallery.items.map((item, i) => (
+      <div
+        class="tabs__panel"
+        role="tabpanel"
+        id={id("panel", i)}
+        aria-labelledby={id("tab", i)}
+        data-tabs-panel
+        data-active={i === 0 ? "true" : "false"}
+      >
+        <figure data-testid="lp-figure">
+          <Image
+            src={item.image}
+            alt={item.alt}
+            widths={[480, 856, 1200]}
+            sizes="(max-width: 900px) 100vw, 800px"
+            loading={i === 0 ? "eager" : "lazy"}
+          />
+          <figcaption class="tabs__caption">{item.caption}</figcaption>
+        </figure>
+      </div>
+    ))}
+  </div>
+</div>
+
+<script>
+  /** 札を押すか、札の上で左右の矢印を押すと、出す図を替える */
+  function setup(root: HTMLElement) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-tabs-tab]")];
+    const panels = [...root.querySelectorAll<HTMLElement>("[data-tabs-panel]")];
+
+    const select = (active: number, focus = false) => {
+      tabs.forEach((tab, i) => {
+        tab.setAttribute("aria-selected", String(i === active));
+        tab.tabIndex = i === active ? 0 : -1;
+      });
+      panels.forEach((panel, i) => {
+        panel.dataset.active = String(i === active);
+      });
+      if (focus) tabs[active]?.focus();
+    };
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => select(i));
+      tab.addEventListener("keydown", (event) => {
+        const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        if (step === 0) return;
+        event.preventDefault();
+        select((i + step + tabs.length) % tabs.length, true);
+      });
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-tabs]").forEach(setup);
+</script>
+
+<style>
+  .tabs {
+    --rule: color-mix(in srgb, var(--color-text) 18%, transparent);
+    --ink-soft: color-mix(in srgb, var(--color-text) 65%, transparent);
+    --ink-body: color-mix(in srgb, var(--color-text) 84%, transparent);
+    display: grid;
+    gap: 1.1rem;
+    min-width: 0;
+  }
+  .tabs__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  /* 札はホームの主導線と同じ、面を持たない罫線ラベル。選んだ札だけ金の罫 */
+  .tabs__tab {
+    padding: 0.55rem 0 0.6rem;
+    margin-bottom: -1px;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    font-family: var(--font-heading);
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition:
+      color 0.2s,
+      border-color 0.2s;
+  }
+  .tabs__tab:hover { color: var(--color-text); }
+  .tabs__tab[aria-selected="true"] {
+    color: var(--color-text);
+    border-bottom-color: var(--color-gold);
+  }
+  .tabs__tab:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* 図は同じ枠に重ねて置き、選んだ 1 枚だけ見せる(枠の高さが切り替えで動かない) */
+  .tabs__panels {
+    display: grid;
+    min-width: 0;
+  }
+  .tabs__panel {
+    grid-area: 1 / 1;
+    min-width: 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(6px);
+    transition:
+      opacity 0.3s,
+      transform 0.3s,
+      visibility 0s 0.3s;
+  }
+  .tabs__panel[data-active="true"] {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 0.3s,
+      transform 0.3s;
+  }
+  .tabs__panel figure { margin: 0; }
+  .tabs__panel :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--rule);
+    border-radius: 0.75rem;
+    background: #16171b;
+    box-shadow: 0 22px 44px -26px rgb(0 0 0 / 0.45);
+  }
+  .tabs__caption {
+    margin-top: 1rem;
+    max-width: 42rem;
+    font-size: 0.95rem;
+    line-height: 1.9;
+    color: var(--ink-body);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tabs__panel,
+    .tabs__panel[data-active="true"] { transition: none; transform: none; }
+  }
+</style>

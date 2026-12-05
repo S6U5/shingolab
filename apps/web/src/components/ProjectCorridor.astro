@@ -1,0 +1,141 @@
+---
+import { careerEntries } from "../data/career";
+import { intro, offDuty, pursuits } from "../data/profile";
+import { extractBackgroundWords } from "../lib/background-words";
+import { avifProbe, corridorPostShots, corridorShots } from "../lib/corridor-shots";
+
+// ホームの背面に敷く、制作物の画面を奥へ並べた 3D の空間。
+// 仕様: docs/features/project-corridor.md
+// 板に貼る画像は /corridor/<name>.webp が小さく縮めて配る
+// 列ごとに分けて渡す。projects は正面、blog は左手の列になる。
+// ここに書くのは WebP の場所。AVIF を読めるブラウザでは、入口の script が拡張子を .avif に替える
+const url = (shot: { name: string }) => `/corridor/${shot.name}.webp`;
+const shots = {
+  projects: (await corridorShots()).map(url),
+  blog: (await corridorPostShots()).map(url),
+};
+
+// About へ進むあいだに浮かべる語は、About に書いてある本人の文 (自己紹介・取り組み・経歴・好きなもの) から拾う。
+// 拾い方は記事の語と同じ (字種のまとまりで取り出し、多い順)
+const aboutTopics = extractBackgroundWords([
+  {
+    body: [
+      ...intro,
+      ...pursuits.flatMap((pursuit) => [pursuit.title, pursuit.desc]),
+      ...careerEntries.map((entry) => `${entry.title} ${entry.description}`),
+      ...offDuty,
+    ].join("\n"),
+  },
+]);
+---
+
+<canvas
+  id="corridor"
+  data-state="idle"
+  data-shots={JSON.stringify(shots)}
+  data-avif-probe={await avifProbe()}
+  data-about-topics={JSON.stringify(aboutTopics)}
+  aria-hidden="true"></canvas>
+<div id="corridor-veil" aria-hidden="true"></div>
+
+<script>
+  import "../scripts/corridor.ts";
+</script>
+
+<style is:global>
+  /* 本文より背面、元の背景 (#site-bg, z-index: -10) より手前に敷く */
+  #corridor {
+    position: fixed;
+    inset: 0;
+    z-index: -9;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s;
+    /* ヒーローの下端 (--corridor-cut。corridor.ts が動かす) へ向けて消す。
+       その下の一覧に画面が重なると読みにくいので、回廊はヒーローの範囲にだけ見せる */
+    --corridor-cut: 100vh;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 calc(var(--corridor-cut) - 9rem),
+      transparent var(--corridor-cut)
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(var(--corridor-cut) - 9rem),
+      transparent var(--corridor-cut)
+    );
+  }
+  /* 進んでいるあいだは画面いっぱいに見せる */
+  html.corridor-flying #corridor {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  /* 着く先のページの写し。回廊の突き当たりに立て、近づくにつれて大きくはっきりさせる。
+     画面いっぱい (scale 1) になったところで本物のページへ移るので、切り替わりが見えない */
+  #corridor-arrival {
+    position: fixed;
+    inset: 0;
+    /* 本物のページの body と同じ組み方を、写し自身に持たせる (フッターが下端に来る・地の色と文字色)。
+       body の class に頼ると、class が効かない環境で崩れる */
+    display: flex;
+    flex-direction: column;
+    background: var(--color-bg);
+    color: var(--color-text);
+    z-index: 90;
+    overflow: hidden;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform-origin: 50% 50%;
+    will-change: transform, opacity;
+  }
+
+  /* 写しに敷く背景 (着く先が文字の雨・星空を敷くページのとき)。本物のページの #site-bg と同じ濃さ */
+  #corridor-arrival > canvas.corridor-arrival-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.72;
+    pointer-events: none;
+  }
+  /* 暗い配色で、着く先が星空を敷くページのとき。地を透かして、回廊の星をそのまま見せる */
+  #corridor-arrival.corridor-arrival--open {
+    background: transparent;
+  }
+  #corridor-arrival.corridor-arrival--open > canvas.corridor-arrival-bg {
+    display: none;
+  }
+  /* 中身は背景より手前に */
+  #corridor-arrival > :not(canvas) {
+    position: relative;
+    z-index: 1;
+  }
+  #corridor-arrival > header {
+    z-index: 50;
+  }
+
+  /* 写しを用意できなかったときに、動きの終わりで画面を地の色へ溶かす幕 */
+  #corridor-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: var(--color-bg);
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  /* 動きの再生中は本文を消して、空間だけを見せる */
+  body > :is(header, footer),
+  body > main > :not(#corridor, #corridor-veil) {
+    transition: opacity 0.25s;
+  }
+  html.corridor-flying body > :is(header, footer),
+  html.corridor-flying body > main > :not(#corridor, #corridor-veil) {
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>

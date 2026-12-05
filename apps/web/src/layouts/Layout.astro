@@ -1,0 +1,94 @@
+---
+import BackgroundCanvas from "../components/BackgroundCanvas.astro";
+import BaseHead from "../components/BaseHead.astro";
+import Footer from "../components/Footer.astro";
+import MobileMenu from "../components/MobileMenu.astro";
+import ThemeToggle from "../components/ThemeToggle.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  ogType?: "website" | "article";
+  publishedDate?: Date;
+  updatedDate?: Date;
+  noindex?: boolean;
+  /** false で背景の Canvas(文字の雨)を出さない。About など静かに読むページ用 */
+  background?: boolean;
+  readingTime?: number;
+  breadcrumbs?: Array<{ name: string; url?: string }>;
+}
+
+const {
+  title = "ShingoLab",
+  description,
+  ogImage,
+  ogType,
+  publishedDate,
+  updatedDate,
+  noindex,
+  background = true,
+  readingTime,
+  breadcrumbs,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="ja" dir="ltr">
+  <head>
+    <BaseHead
+      title={title}
+      description={description}
+      ogImage={ogImage}
+      ogType={ogType}
+      publishedDate={publishedDate}
+      updatedDate={updatedDate}
+      noindex={noindex}
+      readingTime={readingTime}
+      breadcrumbs={breadcrumbs}
+    />
+    <!-- 最初の描画より前に走らせたいページ固有の script / style 用 -->
+    <slot name="head" />
+  </head>
+  <body class="bg-bg text-text font-sans min-h-screen flex flex-col">
+    {background && <BackgroundCanvas view={ogType === "article" ? "article" : "home"} />}
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-4 focus:left-4 focus:px-4 focus:py-2 focus:bg-accent focus:text-white focus:rounded-lg"
+    >本文へスキップ</a>
+    <header class="relative z-50 border-b border-border bg-bg">
+      <div class="site-shell relative flex items-center justify-between py-4">
+        <div class="flex items-center gap-6">
+          <a href="/" class="flex items-center gap-2 text-lg font-bold font-heading" aria-label="ShingoLab トップ">
+            <img src="/favicon.svg" alt="" width="28" height="28" aria-hidden="true" class="shrink-0 rounded-sm" />
+            <span>ShingoLab</span>
+          </a>
+          <nav class="hidden md:flex items-center gap-6" aria-label="メインナビゲーション">
+            <a href="/blog/" class="hover:text-accent transition-colors">Blog</a>
+            <a href="/projects/" class="hover:text-accent transition-colors">Projects</a>
+            <a href="/about/" class="hover:text-accent transition-colors">About</a>
+          </nav>
+        </div>
+        <div class="flex items-center gap-2">
+          <ThemeToggle />
+          <MobileMenu />
+        </div>
+      </div>
+    </header>
+    <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
+      <slot />
+    </main>
+    <Footer />
+    <!-- SR グローバル通知領域 (CopyCodeButton / ShareButtons 等から書き込む) -->
+    <div id="sr-announce" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+    <script is:inline>
+      window.srAnnounce = function (message) {
+        var el = document.getElementById("sr-announce");
+        if (!el) return;
+        // textContent を空にしてから書くことで同じ文言の連続更新も読み上げさせる
+        el.textContent = "";
+        setTimeout(function () { el.textContent = message; }, 50);
+      };
+    </script>
+  </body>
+</html>

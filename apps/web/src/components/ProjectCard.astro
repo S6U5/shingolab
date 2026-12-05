@@ -1,0 +1,104 @@
+---
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import type { HTMLAttributes } from "astro/types";
+import type { ProjectStatus } from "../lib/content-schemas";
+import DraftBadge from "./DraftBadge.astro";
+
+interface Props extends Omit<HTMLAttributes<"a">, "href"> {
+  project: CollectionEntry<"projects">;
+  code: string;
+  priority?: boolean;
+}
+
+const { project, code, priority = false, ...attrs } = Astro.props;
+const { title, description, pubDate, heroImage, tags, stack, status, draft } = project.data;
+const year = pubDate.getFullYear();
+const stackList = stack && stack.length > 0 ? stack : tags;
+const loading: "eager" | "lazy" = priority ? "eager" : "lazy";
+const fetchpriority: "high" | "auto" = priority ? "high" : "auto";
+
+const statusMeta: Record<ProjectStatus, { label: string; dotClass: string }> = {
+  live: { label: "live", dotClass: "bg-emerald-500" },
+  wip: { label: "wip", dotClass: "bg-amber-500" },
+  archived: { label: "archived", dotClass: "bg-zinc-500" },
+  concept: { label: "concept", dotClass: "bg-sky-500" },
+};
+---
+
+<a
+  href={`/projects/${project.id}/`}
+  class="project-card group relative block overflow-hidden rounded-2xl border border-border bg-bg transition-colors hover:border-accent"
+  data-testid="project-card"
+  {...attrs}
+>
+  <div class="overflow-hidden">
+    {heroImage ? (
+      <Image
+        src={heroImage}
+        alt=""
+        widths={[600, 900, 1200, 1600]}
+        sizes="(max-width: 768px) 100vw, 50vw"
+        class="w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        style="aspect-ratio: 3/2;"
+        loading={loading}
+      />
+    ) : (
+      <Image
+        src={`/og/projects/${project.id}/card.png`}
+        alt=""
+        width={1200}
+        height={800}
+        inferSize={false}
+        class="w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        style="aspect-ratio: 3/2;"
+        loading={loading}
+        fetchpriority={fetchpriority}
+        decoding="async"
+      />
+    )}
+  </div>
+
+  <div class="p-7 sm:p-8">
+    <div class="flex flex-wrap items-center gap-3 text-xs tracking-[0.18em] uppercase">
+      <span class="text-accent font-bold" data-testid="project-code">{code}</span>
+      <span class="text-muted">·</span>
+      <span class="text-muted font-medium">{year}</span>
+      {status && (
+        <>
+          <span class="text-muted">·</span>
+          <span class="flex items-center gap-1.5 text-muted font-medium">
+            <span class:list={["inline-block w-2 h-2 rounded-full", statusMeta[status].dotClass]} aria-hidden="true"></span>
+            {statusMeta[status].label}
+          </span>
+        </>
+      )}
+      {draft && <DraftBadge />}
+    </div>
+
+    <h2 class="font-heading mt-3 text-2xl sm:text-3xl font-bold leading-tight group-hover:text-accent transition-colors">
+      {title}
+    </h2>
+    <p class="text-muted mt-2 text-sm sm:text-base line-clamp-2">{description}</p>
+
+    <div class="mt-5 h-px w-14 bg-gold" aria-hidden="true"></div>
+
+    <ul class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted font-mono" aria-label="stack">
+      {stackList.map((s, i) => (
+        <li class="flex items-center gap-3">
+          {i > 0 && <span aria-hidden="true">·</span>}
+          <span>{s}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <span aria-hidden="true" class="project-card__rule pointer-events-none absolute left-0 bottom-0 h-[2px] w-0 bg-accent transition-all duration-500"></span>
+</a>
+
+<style>
+  .project-card:hover .project-card__rule,
+  .project-card:focus-visible .project-card__rule {
+    width: 100%;
+  }
+</style>

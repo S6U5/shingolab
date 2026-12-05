@@ -1,0 +1,41 @@
+{
+  "name": "shingolab",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "packageManager": "pnpm@10.6.5",
+  "scripts": {
+    "dev": "pnpm --filter @shingolab/web dev",
+    "build": "pnpm --filter @shingolab/web build",
+    "preview": "pnpm --filter @shingolab/web preview",
+    "check": "pnpm --filter @shingolab/web check",
+    "test": "pnpm --filter @shingolab/web test",
+    "test:watch": "pnpm --filter @shingolab/web test:watch",
+    "e2e": "pnpm --filter @shingolab/e2e test",
+    "lint": "biome check . && pnpm --filter @shingolab/e2e lint",
+    "lint:fix": "biome check --write . && pnpm --filter @shingolab/e2e lint --fix",
+    "format": "biome format --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "lefthook": "^2.2.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@biomejs/biome",
+      "esbuild",
+      "sharp"
+    ],
+    "overrides": {
+      "mermaid": "^11.16.1",
+      "vite": "^8.3.1",
+      "picomatch": "^4.0.4",
+      "devalue": "^5.9.3",
+      "yaml": "^2.8.3",
+      "postcss": "^8.5.23",
+      "sharp": "^0.35.5"
+    }
+  }
+}

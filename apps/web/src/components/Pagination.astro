@@ -1,0 +1,109 @@
+---
+interface Props {
+  current: number;
+  lastPage: number;
+  urlBase: string;
+  prevUrl?: string;
+  nextUrl?: string;
+  /** ページ番号ボタンの中心からの表示幅。current ± window のページ番号を表示 */
+  window?: number;
+}
+
+const { current, lastPage, urlBase, prevUrl, nextUrl, window = 1 } = Astro.props;
+
+function pageHref(n: number): string {
+  return n === 1 ? urlBase : `${urlBase}${n}/`;
+}
+
+function buildItems(c: number, total: number, w: number): (number | "…")[] {
+  const items: (number | "…")[] = [];
+  for (let i = 1; i <= total; i++) {
+    if (i === 1 || i === total || (i >= c - w && i <= c + w)) {
+      items.push(i);
+    } else if (items[items.length - 1] !== "…") {
+      items.push("…");
+    }
+  }
+  return items;
+}
+
+const items = lastPage > 1 ? buildItems(current, lastPage, window) : [];
+const linkBase =
+  "inline-flex items-center justify-center min-w-9 h-9 px-3 rounded-full text-sm font-medium transition-colors";
+const linkIdle = "bg-border text-muted hover:bg-accent/10 hover:text-accent";
+const linkCurrent = "bg-accent text-white";
+const linkDisabled = "bg-border/40 text-muted/50 cursor-not-allowed";
+---
+
+{lastPage > 1 && (
+  <nav
+    class="mt-10 flex flex-wrap items-center justify-center gap-2"
+    aria-label="ページネーション"
+    data-testid="pagination"
+  >
+    {prevUrl ? (
+      <a
+        href={prevUrl}
+        class:list={[linkBase, linkIdle]}
+        rel="prev"
+        data-testid="pagination-prev"
+      >
+        <span aria-hidden="true">&larr;</span>
+        <span class="sr-only">前のページへ</span>
+      </a>
+    ) : (
+      <span class:list={[linkBase, linkDisabled]} aria-disabled="true">
+        <span aria-hidden="true">&larr;</span>
+        <span class="sr-only">前のページへ（無効）</span>
+      </span>
+    )}
+
+    <ul class="flex flex-wrap items-center gap-2" role="list">
+      {items.map((item) =>
+        item === "…" ? (
+          <li class="px-2 text-muted select-none" aria-hidden="true">
+            …
+          </li>
+        ) : (
+          <li>
+            {item === current ? (
+              <span
+                class:list={[linkBase, linkCurrent]}
+                aria-current="page"
+                data-testid="pagination-current"
+              >
+                {item}
+              </span>
+            ) : (
+              <a
+                href={pageHref(item)}
+                class:list={[linkBase, linkIdle]}
+                aria-label={`${item} ページ目へ`}
+                data-testid="pagination-page"
+              >
+                {item}
+              </a>
+            )}
+          </li>
+        ),
+      )}
+    </ul>
+
+    {nextUrl ? (
+      <a
+        href={nextUrl}
+        class:list={[linkBase, linkIdle]}
+        rel="next"
+        data-testid="pagination-next"
+      >
+        <span aria-hidden="true">&rarr;</span>
+        <span class="sr-only">次のページへ</span>
+      </a>
+    ) : (
+      <span class:list={[linkBase, linkDisabled]} aria-disabled="true">
+        <span aria-hidden="true">&rarr;</span>
+        <span class="sr-only">次のページへ（無効）</span>
+      </span>
+    )}
+  </nav>
+)}

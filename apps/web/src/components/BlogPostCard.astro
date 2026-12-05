@@ -1,0 +1,73 @@
+---
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import type { HTMLAttributes } from "astro/types";
+import { calculateReadingTime } from "../lib/reading-time";
+import CategoryBadge from "./CategoryBadge.astro";
+import DraftBadge from "./DraftBadge.astro";
+
+interface Props extends Omit<HTMLAttributes<"a">, "href"> {
+  post: CollectionEntry<"blog">;
+  /** ファーストビューでの LCP 候補画像（一覧の先頭カードなど）の場合に true */
+  priority?: boolean;
+}
+
+const { post, priority = false, ...attrs } = Astro.props;
+const { title, description, pubDate, tags, category, heroImage, draft } = post.data;
+const readingTime = post.body ? calculateReadingTime(post.body) : 1;
+const loading: "eager" | "lazy" = priority ? "eager" : "lazy";
+const fetchpriority: "high" | "auto" = priority ? "high" : "auto";
+---
+
+<a
+  href={`/blog/${post.id}/`}
+  class="group block rounded-2xl border border-border bg-bg overflow-hidden transition-colors hover:border-accent"
+  data-testid="post-card"
+  {...attrs}
+>
+  <div class="overflow-hidden">
+    {heroImage ? (
+      <Image
+        src={heroImage}
+        alt=""
+        widths={[400, 800, 1200, 1600]}
+        sizes="(max-width: 640px) 100vw, 50vw"
+        class="w-full object-cover transition-transform duration-300 group-hover:scale-105"
+        style="aspect-ratio: 1200/630;"
+        loading={loading}
+      />
+    ) : (
+      <Image
+        src={`/og/blog/${post.id}.png`}
+        alt=""
+        width={1200}
+        height={630}
+        inferSize={false}
+        class="w-full object-cover transition-transform duration-300 group-hover:scale-105"
+        style="aspect-ratio: 1200/630;"
+        loading={loading}
+        fetchpriority={fetchpriority}
+        decoding="async"
+      />
+    )}
+  </div>
+  <div class="p-6">
+    <div class="flex flex-wrap items-center gap-2">
+      <time class="text-sm text-muted" datetime={pubDate.toISOString()}>
+        {pubDate.toLocaleDateString("ja-JP")}
+      </time>
+      <span class="text-sm text-muted">約{readingTime}分</span>
+      <CategoryBadge category={category} />
+      {draft && <DraftBadge />}
+    </div>
+    <h2 class="mt-1 text-xl font-semibold font-heading group-hover:text-accent transition-colors">
+      {title}
+    </h2>
+    <p class="mt-2 text-muted text-sm line-clamp-2">{description}</p>
+    <div class="flex gap-2 mt-3">
+      {tags.map((t) => (
+        <span class="text-xs px-2 py-1 rounded-full bg-border text-muted">{t}</span>
+      ))}
+    </div>
+  </div>
+</a>

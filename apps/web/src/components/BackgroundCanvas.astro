@@ -1,0 +1,144 @@
+---
+import { getCollection } from "astro:content";
+import { extractBackgroundWords } from "../lib/background-words";
+import { skyViewForPath } from "../lib/sky-view";
+
+interface Props {
+  /** article では文字の雨が止まり、記事の見出しが余白に静止する */
+  view?: "home" | "article";
+}
+
+const { view = "home" } = Astro.props;
+
+// 降らせる語はブログ記事から採る。ビルド時に一度だけ数えるのでランタイムコストはない
+const posts = (await getCollection("blog")).filter(
+  (post) => import.meta.env.DEV || !post.data.draft,
+);
+const topics = extractBackgroundWords(posts);
+
+// 夜の星空を見上げる向き。ブログは左、About は右 (ホームの回廊で向きを変えた先の空と揃える)。
+// 向きはここ (ビルド時) でページの場所から決めて canvas に持たせる。
+// 開いた側の URL から決めると、置き場所が変わったとき (別の場所に載せた写しなど) に向きがずれる
+const sky = skyViewForPath(Astro.url.pathname);
+---
+
+<canvas id="site-bg" data-view={view} data-topics={JSON.stringify(topics)} data-sky={JSON.stringify(sky)} aria-hidden="true"
+></canvas>
+
+<script>
+  import "../scripts/shingolab-bg.js";
+
+  const canvas = document.getElementById("site-bg");
+  const factory = window.ShingolabBg;
+
+  if (canvas instanceof HTMLCanvasElement && factory) {
+    const view = canvas.dataset.view === "article" ? "article" : "home";
+
+    // 記事では本文の見出しを拾って余白に静止させる
+    const words =
+      view === "article"
+        ? Array.from(document.querySelectorAll("article h1, article .prose h2"))
+            .map((el) => el.textContent?.trim() ?? "")
+            .filter(Boolean)
+            .slice(0, 8)
+        : [];
+
+    // data-bg-keepout を付けた要素（ヒーロー文言など）の上には文字を落とさない
+    const keepOutEl = document.querySelector("[data-bg-keepout]");
+    const keepOut = keepOutEl
+      ? () => {
+          const r = keepOutEl.getBoundingClientRect();
+          return {
+            x: r.left + r.width / 2,
+            y: r.top + r.height / 2,
+            rx: r.width / 2 + 40,
+            ry: r.height / 2 + 30,
+          };
+        }
+      : undefined;
+
+    let skyView: { az: number; alt: number; yaw: number } | undefined;
+    try {
+      skyView = JSON.parse(canvas.dataset.sky ?? "");
+    } catch {
+      skyView = undefined;
+    }
+
+    const isDark = () => document.documentElement.classList.contains("dark");
+
+    // 記事から採れた語。落ちても既定の語彙で動くので描画を止めはしない
+    let topics: string[] = [];
+    try {
+      topics = JSON.parse(canvas.dataset.topics ?? "[]");
+    } catch {
+      topics = [];
+    }
+
+    const start = () => {
+    const bg = factory(canvas, {
+      theme: () => (isDark() ? "night" : "paper"),
+      day: "letters",
+      topics,
+      view,
+      words,
+      slug: location.pathname,
+      // 夜の星空を見上げる向き (ビルド時に決めたもの)
+      skyView,
+      keepOut,
+    });
+
+    // ThemeToggle と OS 設定はどちらも html の .dark を付け外しする。
+    // 実際にモードが変わったときだけ描き直す（class の他の変化では動かさない）。
+    // 描き直しは星の配置からやり直すので、続けて切り替えられたときは最後の一度にまとめる
+    let wasDark = isDark();
+    let pending = 0;
+    new MutationObserver(() => {
+      if (isDark() === wasDark) return;
+      wasDark = isDark();
+      clearTimeout(pending);
+      pending = window.setTimeout(() => bg.restart(), 90);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
+    };
+
+    // ホームには回廊 (ProjectCorridor) があり、背景はそちらが受け持つ。
+    // 先にこちらを描くと、回廊に替わるときに星や文字が出たり消えたりして見えるので、
+    // 回廊が出せないと分かったとき (動きを減らす設定・3D が使えない) だけ描きはじめる
+    const corridor = document.getElementById("corridor");
+    if (!corridor || document.documentElement.dataset.bgWanted === "true") {
+      start();
+    } else {
+      let started = false;
+      const startOnce = () => {
+        if (started) return;
+        started = true;
+        start();
+      };
+      document.addEventListener("shingolab:bg-start", startOnce, { once: true });
+      // 回廊の入口の script が動かなかったときの保険
+      window.setTimeout(() => {
+        if (corridor.dataset.state === "idle") startOnce();
+      }, 10_000);
+    }
+  }
+</script>
+
+<style>
+  /* 本文より背面に敷く。body の背景はルートに伝播するのでこの下に来る */
+  #site-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -10;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0.72;
+    /* ページが出たあとから背景がぱっと現れて見えないよう、ゆっくり出す */
+    animation: site-bg-in 0.8s ease-out both;
+  }
+  @keyframes site-bg-in {
+    from {
+      opacity: 0;
+    }
+  }
+</style>

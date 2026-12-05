@@ -1,0 +1,114 @@
+# 記事のリポジトリ (非公開) から呼ばれて、サイトをビルドし Xserver へ出す再利用ワークフロー (ADR-0005)。
+# 呼んだ側の権限と文脈で動くので、ログ・キャッシュ・成果物は記事のリポジトリに残り、公開のこのリポジトリには残らない。
+# 記事のリポジトリ側の呼び出し例:
+#
+#   on:
+#     push:
+#       branches: [main]
+#     schedule:
+#       - cron: "0 18 * * *" # 毎日 3:00 JST。コードの変更はこれか手動で出る
+#     workflow_dispatch:
+#   permissions:
+#     contents: read
+#   jobs:
+#     site:
+#       uses: S6U5/shingolab/.github/workflows/build-deploy.yml@main
+#       secrets:
+#         XSERVER_HOST: ${{ secrets.XSERVER_HOST }}
+#         ... (下の on.workflow_call.secrets をすべて渡す)
+#
+# 呼んだ側に要るもの: production 環境と、下に並べた secret。
+name: Build & Deploy (called from content repo)
+
+on:
+  workflow_call:
+    secrets:
+      PUBLIC_GA_ID:
+        required: false
+      PUBLIC_GSC_VERIFICATION:
+        required: false
+      XSERVER_HOST:
+        required: true
+      XSERVER_PORT:
+        required: true
+      XSERVER_USER:
+        required: true
+      XSERVER_SSH_KEY:
+        required: true
+      XSERVER_REMOTE_PATH:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # コードは公開のリポジトリなので鍵なしで取れる
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: S6U5/shingolab
+          ref: main
+          persist-credentials: false
+
+      # 記事は呼んだ側 (記事のリポジトリ) を、呼んだ側の GITHUB_TOKEN で取る
+      - name: Remove fixture content
+        run: rm -rf apps/web/src/content/blog apps/web/src/content/projects apps/web/src/content/attachments
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: content-repo
+          persist-credentials: false
+      - name: Place content
+        run: |
+          mkdir -p apps/web/src/content
+          for dir in blog projects attachments; do
+            if [ -d "content-repo/$dir" ]; then cp -R "content-repo/$dir" "apps/web/src/content/$dir"; fi
+          done
+          rm -rf content-repo
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build with Docker
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          target: dist
+          build-args: |
+            PUBLIC_GA_ID=${{ secrets.PUBLIC_GA_ID }}
+            PUBLIC_GSC_VERIFICATION=${{ secrets.PUBLIC_GSC_VERIFICATION }}
+          outputs: type=local,dest=./dist
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    # rsync を同時に走らせない。走っている転送は途中で止めず、後の run を待たせる
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Deploy via rsync
+        uses: burnett01/rsync-deployments@b8733f9f81fe2d9c29b756e57cd373429be7bae2 # 9.0.4
+        with:
+          switches: -avz --delete --exclude='.htaccess'
+          path: dist/
+          remote_path: ${{ secrets.XSERVER_REMOTE_PATH }}
+          remote_host: ${{ secrets.XSERVER_HOST }}
+          remote_port: ${{ secrets.XSERVER_PORT }}
+          remote_user: ${{ secrets.XSERVER_USER }}
+          remote_key: ${{ secrets.XSERVER_SSH_KEY }}
