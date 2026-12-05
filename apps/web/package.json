@@ -47,6 +47,6 @@
     "shiki": "^4.6.0",
     "typescript": "^6.0.3",
     "unified": "^11.0.5",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.0"
   }
 }
