@@ -4,7 +4,7 @@ path: /about/
 source: apps/web/src/pages/about.astro
 status: active
 created: 2026-05-18
-updated: 2026-10-19
+updated: 2026-12-11
 related: [docs/product/redesign-2026.md]
 ---
 
@@ -16,7 +16,7 @@ related: [docs/product/redesign-2026.md]
 
 ## セクション構成(上から)
 
-1. **自己紹介の帯** — 大きな名前(shingo)、「s6u5 · System Engineer · 神奈川」、金の短い罫、自己紹介 3〜4 文(ブログの主の声で)。右に小さな枠: Links(GitHub・X をアイコン + 名前で。メールアドレスは載せない)、Now(更新日つき)、Off-duty(チップ。リンクなし)
+1. **自己紹介の帯** — 大きな名前(shingo)、「s6u5 · System Engineer · 神奈川」、金の短い罫、自己紹介 3〜4 文(ブログの主の声で)。右に小さな枠: Links(GitHub・X・LinkedIn・Wantedly をアイコン + 名前で。メールアドレスは載せない)、Now(更新日つき)、Off-duty(チップ。リンクなし)
 2. **Career(経歴)** — 新しい順。左に軸線とドット(現在だけアクセント色)。各行は `details` / `summary` で開き、閉じた状態で期間・役職・所属・1 行の説明が読める。開くと規模・役割・判断・成果。「現在」の行だけ最初から開く。印刷時は全部開く
 3. **Credentials(資格・試験)** — 取得済み(日付つき)と挑戦中の 2 列。資格と試験は別のものなので見出しは「資格・試験」
 4. **Pursuits(取り組み)** — 3 つを番号つきの 3 列。「できること」ではなく、力を入れていることを自分の言葉で。道具や製品の名前は書かない
@@ -39,7 +39,7 @@ Colophon(このサイトについて)は持たない。`/projects/shingolab/` �
 
 ## 書き方の決まり
 
-- 公開範囲: 本名・大学名・会社名は書かない。メールアドレスも載せない(フィッシングや収集の的になる。連絡は GitHub の Issue か X)(shingo・SIer・Engineering まで。学部名は書かない)。履歴書と職務経歴書に正式に書く
+- 公開範囲: 本名・大学名・会社名は書かない(LinkedIn と Wantedly はリンク先の URL とプロフィールに本名が出る。本人が載せると決めたので、リンクだけ例外とする)。メールアドレスも載せない(フィッシングや収集の的になる。連絡は GitHub の Issue か X)(shingo・SIer・Engineering まで。学部名は書かない)。履歴書と職務経歴書に正式に書く
 - 道具や製品の名前(Docker・CI/CD など)は書かない。何を決めて何が出たかを書く
 - 経歴の `detail` は本人が埋める。空欄は `[ ]` のまま公開しない
 - 動きはホバーと「現在」のドット、`details` の開閉だけ。背景の Canvas(文字の雨)は出さない(`Layout` の `background={false}`)
