@@ -8,9 +8,9 @@
     "lint": "eslint ."
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
-    "@typescript-eslint/parser": "8.72.2",
-    "eslint": "10.14.0",
+    "@playwright/test": "^1.66.0",
+    "@typescript-eslint/parser": "8.75.0",
+    "eslint": "10.17.0",
     "eslint-plugin-playwright": "2.12.2",
     "typescript": "5.9.3"
   }
