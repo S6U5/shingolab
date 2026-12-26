@@ -253,13 +253,14 @@ rehype-mermaid は Playwright 経由で SVG 変換を行うが、環境差異に
 ### 3.14 コンテンツスキーマ - ユニットテスト
 
 > **該当テストファイル**: [`apps/web/src/lib/__tests__/content-schema.test.ts`](../../apps/web/src/lib/__tests__/content-schema.test.ts)
-> **対応 AC**: CT-AC01, CT-AC02, CT-AC03 ([`docs/features/content.md`](../features/content.md#acceptance-criteria))
+> **対応 AC**: CT-AC01, CT-AC02, CT-AC03, CT-AC06 ([`docs/features/content.md`](../features/content.md#acceptance-criteria))
 
 | テストID | テスト名 | テスト種別 | 前提条件 | テスト手順 | 期待結果 | 優先度 |
 |---------|---------|-----------|---------|-----------|---------|-------|
 | CT-U01 | blog の必須フィールドが欠けると parse が失敗する | Unit | なし | title/description/pubDate/tags を 1 つずつ欠いた値と空オブジェクトを渡す | いずれも parse がエラーを投げ、4 フィールドが揃っていれば成功する | P1 |
 | CT-U02 | blog の category は未指定で 'tech'、enum 外は失敗 | Unit | なし | category 未指定、`note`、`invalid` を parse する | 未指定で `tech`、`note` は通る、`invalid` は parse 失敗 | P1 |
 | CT-U03 | blog/projects ともに draft/noindex のデフォルトが false で boolean 以外は失敗 | Unit | なし | 未指定で parse、`"yes"` / `1` / `null` で parse | 未指定は false、boolean 以外は parse 失敗 | P1 |
+| CT-U04 | blog/projects ともに updatedDate の空欄は未指定になる | Unit | なし | 未指定・`null`・`"2026-02-03"`・`"未定"` で parse | 未指定と `null` は undefined、日付はその日付、日付でない文字は parse 失敗 | P1 |
 
 ### 3.15 コンテンツ出力 - ビルド出力検査
 
