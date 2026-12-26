@@ -62,9 +62,9 @@ docker compose exec web pnpm --filter @shingolab/web build  # Pagefind 検索イ
 | 機能仕様 | `docs/features/project-corridor.md` | 制作物の回廊（ホームの 3D の空間と一覧への動き） |
 | 機能仕様 | `docs/features/related-posts.md` | 関連記事レコメンド（TF-IDF） |
 | 機能仕様 | `docs/features/reading-time.md` | 推定読了時間（planned） |
-| 機能仕様 | `docs/features/share-buttons.md` | シェアボタン（planned） |
+| 機能仕様 | `docs/features/share-buttons.md` | シェアボタン |
 | 機能仕様 | `docs/features/view-transitions.md` | View Transitions 演出（planned） |
-| 機能仕様 | `docs/features/callouts.md` | Callouts（GitHub / Obsidian 互換、planned） |
+| 機能仕様 | `docs/features/callouts.md` | Callouts（GitHub / Obsidian 互換） |
 | インフラ | `docs/infrastructure/deployment.md` | CI/CD・デプロイパイプライン |
 | インフラ | `docs/infrastructure/hosting.md` | Xserver・セキュリティ・キャッシュ |
 | インフラ | `docs/infrastructure/monitoring.md` | 監視・アクセス解析・保守 |

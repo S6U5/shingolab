@@ -40,7 +40,7 @@ docs/
 │   ├── project-corridor.md #   制作物の回廊(ホームの 3D の空間と一覧への動き)
 │   ├── related-posts.md    #   関連記事レコメンド（TF-IDF）
 │   ├── reading-time.md     #   推定読了時間（planned）
-│   ├── share-buttons.md    #   シェアボタン（planned）
+│   ├── share-buttons.md    #   シェアボタン
 │   └── view-transitions.md #   View Transitions 演出（planned）
 ├── infrastructure/         # インフラ層（HOW - 運用）
 │   ├── deployment.md       #   CI/CD・デプロイパイプライン

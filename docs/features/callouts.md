@@ -1,6 +1,6 @@
 ---
 title: "Callouts (GitHub / Obsidian 互換)"
-status: planned
+status: active
 created: 2026-05-18
 updated: 2026-05-18
 depends_on: [features/content]

@@ -6,8 +6,8 @@ description: >
   以下のいずれかに該当する発言では積極的にトリガーする:
   「依存関係の更新」「パッケージ更新」「アプデして」「outdated」「audit」「脆弱性チェック」
   「月次メンテ」「メンテナンス」「パッケージ古くなってない？」「最新にしたい」
-  「Dockerfile のイメージ更新」「node:22-slim」「nginx:alpine」
-  「GitHub Actions バージョン確認」「deploy.yml のアクション」
+  「Dockerfile のイメージ更新」「node:26-slim」「nginx:alpine」
+  「GitHub Actions バージョン確認」「ワークフローのアクション」
   「pnpm バージョン上げたい」「packageManager」「corepack」
   「Dependabot 導入」「dependabot.yml」「セキュリティアラート」「脆弱性」「パッチ当てて」
   「astro 更新」「メジャーアップデート」「CHANGELOG」。
@@ -25,8 +25,8 @@ pnpm monorepo 全体（root, apps/web, tests/e2e）の依存関係を監査・�
 | カテゴリ | 対象 | 確認方法 |
 |----------|------|----------|
 | npm パッケージ | 全ワークスペースの dependencies / devDependencies | `pnpm audit`, `pnpm outdated -r` |
-| Docker ベースイメージ | `node:22-slim`, `nginx:alpine` | Docker Hub API |
-| GitHub Actions | `deploy.yml` 内のアクションバージョン | GitHub API |
+| Docker ベースイメージ | `node:26-slim`, `nginx:alpine` | Docker Hub API |
+| GitHub Actions | `.github/workflows/*.yml` 内のアクションバージョン | GitHub API |
 | pnpm 本体 | `package.json` の `packageManager` フィールド | npm registry |
 
 ## 手順
@@ -74,7 +74,7 @@ https://hub.docker.com/v2/repositories/library/nginx/tags/alpine
 
 ### Step 4: GitHub Actions バージョン確認
 
-`.github/workflows/deploy.yml` を読み取り、使用中のアクションを一覧化する。
+`.github/workflows/*.yml`(ci・e2e・build-deploy・zizmor)を読み取り、使用中のアクションを一覧化する。
 
 各アクションの最新バージョンを GitHub API で確認:
 ```
@@ -161,7 +161,7 @@ corepack use pnpm@<latest-version>
 `apps/web/Dockerfile` のベースイメージタグを手動で更新する。
 
 **GitHub Actions:**
-`.github/workflows/deploy.yml` のアクションバージョンを更新する。
+`.github/workflows/*.yml` のアクションバージョンを更新する。
 
 ### Step 8: ロックファイル同期
 

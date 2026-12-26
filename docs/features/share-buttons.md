@@ -1,6 +1,6 @@
 ---
 title: "シェアボタン"
-status: planned
+status: active
 created: 2026-05-14
 updated: 2026-05-17
 depends_on: [features/seo]

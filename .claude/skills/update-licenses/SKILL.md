@@ -1,12 +1,12 @@
 ---
 name: update-licenses
-description: ライブラリの追加・更新時にサイトのライセンスページと docs/LICENSES.md を同期する
+description: ライブラリの追加・更新時にサイトのライセンスページと docs/references/LICENSES.md を同期する
 user_invocable: true
 ---
 
 # ライセンス情報の更新
 
-依存パッケージの変更を検出し、サイトのライセンスページ (`apps/web/src/pages/licenses.astro`) と `docs/LICENSES.md` を最新の状態に同期するスキルです。
+依存パッケージの変更を検出し、サイトのライセンスページ (`apps/web/src/pages/licenses.astro`) と `docs/references/LICENSES.md` を最新の状態に同期するスキルです。
 
 ## 手順
 
@@ -64,9 +64,9 @@ React, React DOM, Astro, @astrojs/react, Tailwind CSS, Shiki, rehype-mermaid, Me
 
 MIT 以外のライセンス（Apache-2.0, MPL-2.0 等）のパッケージが追加された場合、全文の追加は不要（ビルドツールのコードはサイト出力に含まれないため）。ただし `bundledLibraries` に MIT 以外が入る場合は要検討。
 
-### 6. docs/LICENSES.md も更新
+### 6. docs/references/LICENSES.md も更新
 
-`docs/LICENSES.md` にも該当パッケージを追記する。フォーマット:
+`docs/references/LICENSES.md` にも該当パッケージを追記する。フォーマット:
 ```
 | パッケージ名 | バージョン | ライセンス |
 ```
