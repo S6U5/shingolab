@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
-    "lefthook": "^2.2.2"
+    "lefthook": "^2.3.3"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -37,7 +37,16 @@
       "postcss": "^8.5.23",
       "sharp": "^0.35.6",
       "cross-spawn": "^7.1.2",
-      "@rolldown/binding-wasm32-wasi": "-"
+      "@rolldown/binding-wasm32-wasi": "-",
+      "@bruits/satteri-wasm32-wasi": "-",
+      "@bruits/satteri-android-arm64": "-",
+      "@bruits/satteri-freebsd-x64": "-",
+      "astro>unifont": "1.0.3",
+      "domutils@^4.0.0": "4.1.2",
+      "parse5@^8.0.0": "8.1.1",
+      "es-toolkit@<1.53.1": "1.53.2",
+      "fast-uri@<3.1.9": "3.1.9",
+      "semver@>=7.0.0 <7.8.6": "7.8.6"
     }
   }
 }

@@ -36,6 +36,9 @@ jobs:
         run: scripts/use-fixture-content.sh
       - name: Lint (Biome + ESLint for Playwright)
         run: pnpm lint
+      # astro 7.4 から型検査の段でも記事を描き、mermaid の図を描くのにブラウザが要る
+      - name: Install Playwright browser
+        run: pnpm --filter @shingolab/web exec playwright install --with-deps chromium
       - name: Astro typecheck
         run: pnpm check
       - name: Vitest (unit tests)
