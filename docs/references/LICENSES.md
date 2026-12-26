@@ -563,7 +563,7 @@
 |:-----------|:-----------|
 | lightningcss | 1.32.0 |
 | lightningcss-darwin-arm64 | 1.32.0 |
-| satori | 0.25.0 |
+| satori | 0.63.2 |
 
 ### (CC-BY-4.0 AND OFL-1.1 AND MIT)
 
