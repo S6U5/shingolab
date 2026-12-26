@@ -68,11 +68,11 @@ importers:
         specifier: ^15.0.3
         version: 15.0.3
       playwright:
-        specifier: ^1.66.1
-        version: 1.66.1
+        specifier: ^1.65.2
+        version: 1.65.2
       rehype-mermaid:
         specifier: ^3.0.0
-        version: 3.0.0(playwright@1.66.1)
+        version: 3.0.0(playwright@1.65.2)
       sanitize-html:
         specifier: ^2.18.2
         version: 2.18.2
@@ -129,8 +129,8 @@ importers:
   tests/e2e:
     devDependencies:
       '@playwright/test':
-        specifier: ^1.66.1
-        version: 1.66.1
+        specifier: ^1.65.2
+        version: 1.65.2
       '@typescript-eslint/parser':
         specifier: 8.72.2
         version: 8.72.2(eslint@10.14.0(jiti@2.7.0))(typescript@5.9.3)
@@ -899,8 +899,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@playwright/test@1.66.1':
-    resolution: {integrity: sha512-JDVkFvGJAOGyod8pCw6ts/Xz/IWaL0zo9VFLMRwZhrHocq2jEohmLJo1urZBTISHj2OGodaJX9y+O5Jpi85TgA==}
+  '@playwright/test@1.65.2':
+    resolution: {integrity: sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -2788,13 +2788,13 @@ packages:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
 
-  playwright-core@1.66.1:
-    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
+  playwright-core@1.65.2:
+    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.66.1:
-    resolution: {integrity: sha512-dc9JMi1mUPTn0lNKkxLZQBFbFV3pU2xJjjCKx6mNi20ipII36WjWGsf+Yh/J7HrL5dxl4QtR3G892K/FLabMPw==}
+  playwright@1.65.2:
+    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -4223,9 +4223,9 @@ snapshots:
   '@pagefind/windows-x64@1.5.2':
     optional: true
 
-  '@playwright/test@1.66.1':
+  '@playwright/test@1.65.2':
     dependencies:
-      playwright: 1.66.1
+      playwright: 1.65.2
 
   '@polka/url@1.0.0-next.29': {}
 
@@ -6140,13 +6140,13 @@ snapshots:
 
   mdurl@2.1.0: {}
 
-  mermaid-isomorphic@3.1.0(playwright@1.66.1):
+  mermaid-isomorphic@3.1.0(playwright@1.65.2):
     dependencies:
       '@fortawesome/fontawesome-free': 6.7.2
       katex: 0.16.47
       mermaid: 11.17.2
     optionalDependencies:
-      playwright: 1.66.1
+      playwright: 1.65.2
 
   mermaid@11.17.2:
     dependencies:
@@ -6582,11 +6582,11 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  playwright-core@1.66.1: {}
+  playwright-core@1.65.2: {}
 
-  playwright@1.66.1:
+  playwright@1.65.2:
     dependencies:
-      playwright-core: 1.66.1
+      playwright-core: 1.65.2
 
   points-on-curve@0.2.0: {}
 
@@ -6664,19 +6664,19 @@ snapshots:
     dependencies:
       regex-utilities: 2.3.0
 
-  rehype-mermaid@3.0.0(playwright@1.66.1):
+  rehype-mermaid@3.0.0(playwright@1.65.2):
     dependencies:
       '@types/hast': 3.0.5
       hast-util-from-html-isomorphic: 2.0.0
       hast-util-to-text: 4.0.2
-      mermaid-isomorphic: 3.1.0(playwright@1.66.1)
+      mermaid-isomorphic: 3.1.0(playwright@1.65.2)
       mini-svg-data-uri: 1.4.4
       space-separated-tokens: 2.0.2
       unified: 11.0.5
       unist-util-visit-parents: 6.0.2
       vfile: 6.0.3
     optionalDependencies:
-      playwright: 1.66.1
+      playwright: 1.65.2
 
   rehype-raw@7.0.0:
     dependencies:
