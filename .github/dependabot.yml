@@ -28,6 +28,11 @@ updates:
       npm-minor-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    ignore:
+      # E2E の lint が使う typescript-eslint が TypeScript 7 に未対応で、上げると CI が落ちる。対応したら外す
+      # https://github.com/typescript-eslint/typescript-eslint/issues/10940
+      - dependency-name: "typescript"
+        versions: [">=7"]
 
   # Docker (apps/web/Dockerfile)
   - package-ecosystem: "docker"
