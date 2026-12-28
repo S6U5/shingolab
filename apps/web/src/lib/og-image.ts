@@ -29,6 +29,7 @@ export async function generateOgImage(title: string): Promise<Buffer> {
         style: {
           width: "100%",
           height: "100%",
+          boxSizing: "border-box",
           display: "flex",
           padding: "60px 80px",
           background: "linear-gradient(135deg, #0A0A0A 0%, #1A1A2E 100%)",

@@ -94,6 +94,7 @@ export async function generateProjectCardImage(
         style: {
           width: "100%",
           height: "100%",
+          boxSizing: "border-box",
           display: "flex",
           flexDirection: "column",
           background: `linear-gradient(135deg, ${NIGHT} 0%, ${NIGHT_2} 100%)`,
