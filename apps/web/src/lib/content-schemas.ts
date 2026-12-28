@@ -21,6 +21,9 @@ const httpsUrl = z.string().refine(
   { message: "https:// で始まる URL を書く" },
 );
 
+/** 空欄(`updatedDate:` だけの行)は null になる。そのまま日付にすると 1970 年になるので、未指定として扱う */
+const optionalDate = z.preprocess((value) => value ?? undefined, z.coerce.date().optional());
+
 export const projectLinkSchema = z.object({
   label: z.string().min(1),
   url: httpsUrl,
@@ -35,7 +38,7 @@ export const blogBaseSchema = z.object({
   title: z.string(),
   description: z.string(),
   pubDate: z.coerce.date(),
-  updatedDate: z.coerce.date().optional(),
+  updatedDate: optionalDate,
   tags: z.array(z.string()),
   category: z.enum(CATEGORY_IDS).default("tech"),
   draft: z.boolean().default(false),
@@ -46,7 +49,7 @@ export const projectBaseSchema = z.object({
   title: z.string(),
   description: z.string(),
   pubDate: z.coerce.date(),
-  updatedDate: z.coerce.date().optional(),
+  updatedDate: optionalDate,
   tags: z.array(z.string()),
   stack: z.array(z.string()).optional(),
   status: z.enum(PROJECT_STATUS_IDS).optional(),

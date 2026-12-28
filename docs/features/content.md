@@ -2,7 +2,7 @@
 title: "コンテンツ管理"
 status: active
 created: 2026-03-13
-updated: 2026-11-13
+updated: 2026-12-26
 depends_on: [architecture/overview]
 feature_code: CT
 ---
@@ -20,7 +20,7 @@ const blogSchema = ({ image }) => z.object({
   title: z.string(),
   description: z.string(),
   pubDate: z.coerce.date(),
-  updatedDate: z.coerce.date().optional(),
+  updatedDate: optionalDate, // 空欄(null)は未指定として扱う
   tags: z.array(z.string()),
   category: z.enum(CATEGORY_IDS).default("tech"),
   draft: z.boolean().default(false),
@@ -36,7 +36,7 @@ const projectSchema = z.object({
   title: z.string(),
   description: z.string(),
   pubDate: z.coerce.date(),
-  updatedDate: z.coerce.date().optional(),
+  updatedDate: optionalDate, // 空欄(null)は未指定として扱う
   tags: z.array(z.string()),
   stack: z.array(z.string()).optional(),
   status: z.enum(["live", "wip", "archived", "concept"]).optional(),
@@ -119,8 +119,9 @@ Obsidian (下書き)
 | CT-AC03  | Ubiquitous      | blog / projects の `draft` と `noindex` は boolean で、未指定時は `false` がデフォルト       | CT-U03              |
 | CT-AC04  | Unwanted        | 本番ビルドでは `draft: true` の記事を出力しない                                       | CT-B01              |
 | CT-AC05  | Unwanted        | sitemap.xml と RSS には `noindex: true` の記事を含めない                              | CT-B02, CT-B03      |
+| CT-AC06  | Unwanted        | blog / projects の `updatedDate` が空欄のとき、1970 年と読まず未指定として扱う             | CT-U04              |
 
-> CT-AC01〜AC03 はユニットテストで、CT-AC04/AC05 はビルド出力検査でそれぞれ担保済み。CT-B02/B03 の noindex 検出は現状 fixture 不在のため vacuous true で通るが、indexable 記事の存在検査で no-op を防いでいる（Open Questions 参照）。
+> CT-AC01〜AC03・AC06 はユニットテストで、CT-AC04/AC05 はビルド出力検査でそれぞれ担保済み。CT-B02/B03 の noindex 検出は現状 fixture 不在のため vacuous true で通るが、indexable 記事の存在検査で no-op を防いでいる（Open Questions 参照）。
 
 ## Test Plan
 

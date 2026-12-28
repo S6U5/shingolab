@@ -61,3 +61,19 @@ describe("CT-AC03 draft/noindex のデフォルトと boolean 型制約", () => 
     expect(() => projectBaseSchema.parse({ ...validProjectFrontmatter, noindex: null })).toThrow();
   });
 });
+
+describe("CT-AC06 updatedDate の空欄は未指定として扱う", () => {
+  it("CT-U04: blog と projects ともに null は undefined になり、日付を書けばその日付になる", () => {
+    for (const [schema, valid] of [
+      [blogBaseSchema, validBlogFrontmatter],
+      [projectBaseSchema, validProjectFrontmatter],
+    ] as const) {
+      expect(schema.parse(valid).updatedDate).toBeUndefined();
+      expect(schema.parse({ ...valid, updatedDate: null }).updatedDate).toBeUndefined();
+      expect(schema.parse({ ...valid, updatedDate: "2026-02-03" }).updatedDate).toEqual(
+        new Date("2026-02-03"),
+      );
+      expect(() => schema.parse({ ...valid, updatedDate: "未定" })).toThrow();
+    }
+  });
+});
